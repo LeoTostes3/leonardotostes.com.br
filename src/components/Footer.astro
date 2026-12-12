@@ -1,0 +1,18 @@
+---
+import { site } from '../config/site';
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const t = useTranslations(Astro.props.lang);
+const ano = new Date().getFullYear();
+---
+
+<footer class="border-t border-borda">
+  <div class="mx-auto max-w-6xl px-6 py-8 text-sm text-suave">
+    © {ano} {site.nome}. {t('rodape.direitos')}
+  </div>
+</footer>

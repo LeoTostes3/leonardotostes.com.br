@@ -1,0 +1,53 @@
+---
+/**
+ * Seletor de idioma sempre visível (decisão 3 da ata).
+ * Ao escolher um idioma, a escolha fica salva e a sugestão automática deixa de aparecer.
+ */
+import { languages, type Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+  alternates: { lang: Lang; href: string }[];
+}
+
+const { lang, alternates } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<nav aria-label={t('idioma.rotulo')}>
+  <ul class="flex gap-1 font-mono text-xs">
+    {
+      alternates.map((alt) => (
+        <li>
+          <a
+            href={alt.href}
+            hreflang={languages[alt.lang].htmlLang}
+            lang={languages[alt.lang].htmlLang}
+            title={languages[alt.lang].nome}
+            aria-current={alt.lang === lang ? 'page' : undefined}
+            data-escolher-idioma={alt.lang}
+            class:list={[
+              'rounded px-2 py-1 transition-colors',
+              alt.lang === lang ? 'bg-superficie text-texto' : 'text-suave hover:text-texto',
+            ]}
+          >
+            {languages[alt.lang].curto}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-escolher-idioma]').forEach((link) => {
+    link.addEventListener('click', () => {
+      try {
+        localStorage.setItem('idioma-escolhido', link.dataset.escolherIdioma ?? '');
+      } catch {
+        // Navegação privada pode bloquear o localStorage; o seletor continua funcionando.
+      }
+    });
+  });
+</script>

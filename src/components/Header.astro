@@ -1,0 +1,44 @@
+---
+import LanguageSelector from './LanguageSelector.astro';
+import { site } from '../config/site';
+import type { Lang } from '../i18n/ui';
+import { localizedPath, useTranslations } from '../i18n/utils';
+
+interface Props {
+  lang: Lang;
+  alternates: { lang: Lang; href: string }[];
+}
+
+const { lang, alternates } = Astro.props;
+const t = useTranslations(lang);
+const home = localizedPath(lang);
+
+const links = [
+  { id: 'sobre', label: t('nav.sobre') },
+  { id: 'trajetoria', label: t('nav.trajetoria') },
+  { id: 'projetos', label: t('nav.projetos') },
+  { id: 'competencias', label: t('nav.competencias') },
+  { id: 'lideranca', label: t('nav.lideranca') },
+  { id: 'contato', label: t('nav.contato') },
+];
+---
+
+<header class="sticky top-0 z-40 border-b border-borda bg-fundo/80 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
+    <a href={home} class="font-mono text-sm tracking-widest uppercase">{site.nome}</a>
+    <nav aria-label="Menu" class="hidden md:block">
+      <ul class="flex gap-6 text-sm text-suave">
+        {
+          links.map((link) => (
+            <li>
+              <a href={`${home}#${link.id}`} class="transition-colors hover:text-texto">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <LanguageSelector lang={lang} alternates={alternates} />
+  </div>
+</header>

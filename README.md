@@ -1,43 +1,55 @@
-# Astro Starter Kit: Minimal
+# leonardotostes.com.br
 
-```sh
-npm create astro@latest -- --template minimal
+Portfólio profissional de Leonardo Tostes: trajetória de 2009 até hoje, projetos e liderança em tecnologia.
+O site é publicado em português, inglês e espanhol.
+
+**Stack:** [Astro](https://astro.build) · TypeScript · Tailwind CSS · GSAP/ScrollTrigger · Three.js (só no hero) · Vercel
+
+## Rodar localmente
+
+Requer Node.js 22 ou mais recente.
+
+```bash
+npm install
+npm run dev      # servidor local em http://localhost:4321
+npm run check    # checagem de tipos
+npm run build    # gera o site estático em dist/
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Idiomas
 
-## 🚀 Project Structure
+| Idioma    | URL                         |
+| --------- | --------------------------- |
+| Português | `/`, `/projetos/<projeto>`  |
+| English   | `/en`, `/en/projects/<projeto>` |
+| Español   | `/es`, `/es/proyectos/<projeto>` |
 
-Inside of your Astro project, you'll see the following folders and files:
+O site sugere o idioma do navegador, mas nunca redireciona sozinho. O seletor de idioma fica sempre visível.
+Os textos fixos da interface ficam em [`src/i18n/ui.ts`](src/i18n/ui.ts).
+
+## Conteúdo
+
+O conteúdo é atualizado só por arquivos de dados em [`src/content`](src/content), sem mexer nos componentes.
+Cada coleção tem uma pasta por idioma, com arquivos de mesmo nome:
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/content/
+├── trajetoria/{pt,en,es}/*.md    etapas da linha do tempo
+├── projetos/{pt,en,es}/*.md      projetos: o que eram e qual foi a minha atuação
+├── secoes/{pt,en,es}/*.md        textos de "Sobre" e "Liderança"
+└── competencias/{pt,en,es}.json  stack e competências
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Os campos de cada tipo estão documentados em [`src/content.config.ts`](src/content.config.ts).
+Se faltar um campo obrigatório, o build falha e mostra o arquivo com problema.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Todo arquivo tem o campo obrigatório `confidencial`. Com `confidencial: true`, o item é ignorado no build e nunca vai para o site.
 
-Any static assets, like images, can be placed in the `public/` directory.
+Os dados de contato ficam em [`src/config/site.ts`](src/config/site.ts).
 
-## 🧞 Commands
+## Licença
 
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- **Código:** [MIT](LICENSE).
+- **Conteúdo:** textos, fotos, descrições de projetos e demais conteúdos sobre a carreira de Leonardo Tostes
+  (incluindo tudo em `src/content` e as imagens do site) **não** estão cobertos pela licença MIT.
+  Todos os direitos reservados.

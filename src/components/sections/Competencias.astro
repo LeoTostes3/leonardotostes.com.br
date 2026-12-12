@@ -1,0 +1,28 @@
+---
+/** Stack e competências, vindas de src/content/competencias/<idioma>.json. */
+import Section from '../Section.astro';
+import type { Lang } from '../../i18n/ui';
+import { getCompetencias } from '../../lib/content';
+
+const lang = Astro.props.lang as Lang;
+const competencias = await getCompetencias(lang);
+---
+
+{
+  competencias && (
+    <Section id="competencias" titulo={competencias.data.titulo}>
+      <div class="grid gap-8 md:grid-cols-3">
+        {competencias.data.categorias.map((categoria) => (
+          <div>
+            <h3 class="mb-3 font-mono text-xs tracking-widest text-suave uppercase">{categoria.nome}</h3>
+            <ul class="flex flex-wrap gap-2">
+              {categoria.itens.map((item) => (
+                <li class="rounded border border-borda px-3 py-1 text-sm">{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
+  )
+}
