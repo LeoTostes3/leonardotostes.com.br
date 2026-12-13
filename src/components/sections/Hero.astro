@@ -1,6 +1,12 @@
 ---
 /**
- * Hero provisório. O hero 3D com Three.js (e a versão leve para celular) entra num PR próprio.
+ * Hero "Código → Pedra": caracteres de código formam o nome, que se solidifica em pedra entalhada;
+ * depois, a luz do mouse passa rasante pelo relevo. Ao rolar, o nome se desfaz nas próprias letras,
+ * que montam o texto do Sobre (o parallax "Recompilar").
+ * Os motores ficam em src/lib/pedra.ts (efeito) e src/lib/dobra.ts (parallax).
+ *
+ * Para trocar o hero no futuro, basta trocar este componente: nada fora dele depende do efeito.
+ * Sem JavaScript ou sem WebGL 2, o nome aparece como texto normal e não há parallax.
  */
 import { site } from '../../config/site';
 import type { Lang } from '../../i18n/ui';
@@ -9,9 +15,136 @@ import { useTranslations } from '../../i18n/utils';
 const t = useTranslations(Astro.props.lang as Lang);
 ---
 
-<section aria-labelledby="hero-titulo" class="relative flex min-h-[80dvh] items-center">
-  <div class="mx-auto w-full max-w-6xl px-6">
-    <p class="mb-4 font-mono text-xs tracking-[0.3em] text-destaque uppercase">{t('hero.subtitulo')}</p>
-    <h1 id="hero-titulo" class="text-5xl font-semibold tracking-tight md:text-7xl">{site.nome}</h1>
+<section aria-labelledby="hero-titulo" data-hero class="hero relative">
+  <div data-hero-palco class="palco isolate flex items-end overflow-hidden">
+    <canvas data-hero-pedra aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
+    <canvas data-hero-codigo aria-hidden="true" class="pointer-events-none absolute inset-0 z-10 size-full"></canvas>
+    <div class="mx-auto w-full max-w-6xl px-6 pb-[18vh]">
+      <div data-hero-papel>
+        <p
+          data-hero-revelar
+          class="font-mono text-[0.7rem] tracking-[0.18em] text-destaque uppercase sm:text-xs sm:tracking-[0.32em]"
+        >
+          {t('hero.papel')}
+        </p>
+      </div>
+      <h1 id="hero-titulo" data-hero-nome class="nome font-serif">{site.nome}</h1>
+      <div data-hero-frase>
+        <p data-hero-revelar class="frase text-suave">{t('hero.frase')}</p>
+      </div>
+    </div>
   </div>
 </section>
+<script is:inline>
+  // Antes de pintar a página: se o navegador tem WebGL 2, o nome em texto some e a pedra o desenha.
+  (() => {
+    const secao = document.querySelector('[data-hero]');
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    secao.dataset.pedra = 'ativa';
+  })();
+</script>
+
+<style>
+  .hero {
+    --topo: 4.5rem;
+  }
+
+  .palco {
+    position: relative;
+    height: calc(100svh - var(--topo));
+    background: var(--color-fundo);
+  }
+
+  .nome {
+    margin: 0.14em 0 0.1em;
+    font-size: min(12.4vw, 196px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .frase {
+    font-size: clamp(1rem, 1.7vw, 1.5rem);
+    font-weight: 300;
+  }
+
+  /* O texto continua no HTML para leitores de tela e buscadores; quem desenha o nome é a pedra. */
+  .hero[data-pedra] .nome {
+    color: transparent;
+  }
+
+  /* Durante a entrada, o cargo e a frase esperam o nome virar pedra. */
+  [data-hero-revelar] {
+    transition:
+      opacity 1s ease,
+      transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .frase {
+    transition-delay: 0.25s;
+  }
+
+  .hero[data-entrada='rodando'] [data-hero-revelar] {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  [data-hero-papel],
+  [data-hero-frase] {
+    will-change: transform;
+  }
+
+  /*
+   * Parallax: o palco fica preso logo abaixo do menu por uma tela e meia de rolagem, e a margem
+   * negativa faz o Sobre começar a subir por cima dele durante o percurso.
+   */
+  .hero[data-dobra] {
+    height: calc(250svh - var(--topo));
+    margin-bottom: -100svh;
+  }
+
+  .hero[data-dobra] .palco {
+    position: sticky;
+    top: var(--topo);
+  }
+
+  .hero[data-dobra] [data-hero-codigo] {
+    display: none;
+  }
+
+  .hero[data-entrada='rodando'] [data-hero-codigo] {
+    display: block;
+  }
+
+  /* O Sobre sobe por cima do palco, sem fundo próprio. */
+  .hero[data-dobra] ~ :global(section:nth-of-type(2)) {
+    position: relative;
+    z-index: 3;
+    border-top-color: transparent;
+  }
+
+  /* O texto do Sobre só aparece quando as letras terminam de montá-lo. */
+  .hero[data-dobra] ~ :global(section:nth-of-type(2) [data-leitura] *) {
+    transition: color 0.5s ease;
+  }
+
+  .hero[data-dobra][data-pedra]:not([data-recompilado]) ~ :global(section:nth-of-type(2) [data-leitura] *) {
+    color: transparent;
+    text-shadow: none;
+  }
+</style>
+
+<script>
+  import { iniciarHeroPedra } from '../../lib/pedra';
+  import { iniciarDobra } from '../../lib/dobra';
+
+  const secao = document.querySelector<HTMLElement>('[data-hero]');
+  if (secao?.dataset.pedra) {
+    // Com movimento reduzido não há parallax: o hero fica parado e o Sobre vem logo abaixo.
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    iniciarHeroPedra(secao, parado ? undefined : iniciarDobra(secao));
+  }
+</script>

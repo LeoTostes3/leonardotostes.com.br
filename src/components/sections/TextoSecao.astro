@@ -1,5 +1,8 @@
 ---
-/** Seções de texto corrido: "Sobre" e "Liderança". O texto vem de src/content/secoes. */
+/**
+ * Seções de texto corrido: "Sobre" e "Liderança". O texto vem de src/content/secoes.
+ * O "Sobre" é a segunda dobra do site: texto grande, que acende palavra por palavra ao rolar.
+ */
 import { render } from 'astro:content';
 import Section from '../Section.astro';
 import type { Lang } from '../../i18n/ui';
@@ -13,14 +16,35 @@ interface Props {
 const { lang, nome } = Astro.props;
 const secao = await getSecao(lang, nome);
 const Content = secao ? (await render(secao)).Content : null;
+const destaque = nome === 'sobre';
 ---
 
 {
   secao && Content && (
     <Section id={nome} titulo={secao.data.titulo}>
-      <div class="max-w-3xl space-y-4 text-lg leading-relaxed text-suave">
-        <Content />
-      </div>
+      {destaque ? (
+        <div data-leitura class="leitura max-w-4xl space-y-6 font-serif text-3xl leading-[1.15] text-texto md:text-5xl">
+          <Content />
+        </div>
+      ) : (
+        <div class="max-w-3xl space-y-4 text-lg leading-relaxed text-suave">
+          <Content />
+        </div>
+      )}
     </Section>
   )
 }
+
+<style>
+  /* Palavras ainda "no escuro" ficam quase da cor da pedra; acesas, na cor do texto. */
+  .leitura :global(.palavra) {
+    color: color-mix(in srgb, var(--color-texto) calc(var(--luz, 1) * 100%), #2a2e35);
+    text-shadow: 0 0 22px rgb(94 234 212 / var(--brilho, 0));
+  }
+</style>
+
+<script>
+  import { iniciarLeitura } from '../../lib/leitura';
+
+  document.querySelectorAll<HTMLElement>('[data-leitura]').forEach(iniciarLeitura);
+</script>
