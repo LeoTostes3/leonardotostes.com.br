@@ -1,7 +1,12 @@
 ---
 /**
  * Seletor de idioma sempre visível (decisão 3 da ata).
- * Ao escolher um idioma, a escolha fica salva e a sugestão automática deixa de aparecer.
+ * Caixa arredondada com os três idiomas; o idioma atual fica numa pílula verde-água.
+ * Ao escolher outro idioma, a pílula desliza até ele (esticando como uma gota) e só então a página
+ * do idioma abre. A escolha fica salva e a sugestão automática de idioma deixa de aparecer.
+ *
+ * Sem JavaScript, o seletor continua funcionando: são links comuns, e a pílula do idioma atual
+ * já vem pronta do servidor.
  */
 import { languages, type Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
@@ -15,11 +20,12 @@ const { lang, alternates } = Astro.props;
 const t = useTranslations(lang);
 ---
 
-<nav aria-label={t('idioma.rotulo')}>
-  <ul class="flex gap-1 font-mono text-xs">
+<nav aria-label={t('idioma.rotulo')} data-seletor-idioma>
+  <ul class="relative flex rounded-full border border-borda bg-superficie p-1 font-mono text-xs tracking-wider">
+    <li aria-hidden="true" data-pilula class="pilula pointer-events-none absolute top-1 bottom-1 hidden rounded-full bg-destaque"></li>
     {
       alternates.map((alt) => (
-        <li>
+        <li class="relative">
           <a
             href={alt.href}
             hreflang={languages[alt.lang].htmlLang}
@@ -27,10 +33,7 @@ const t = useTranslations(lang);
             title={languages[alt.lang].nome}
             aria-current={alt.lang === lang ? 'page' : undefined}
             data-escolher-idioma={alt.lang}
-            class:list={[
-              'rounded px-2 py-1 transition-colors',
-              alt.lang === lang ? 'bg-superficie text-texto' : 'text-suave hover:text-texto',
-            ]}
+            class="idioma block min-w-11 rounded-full px-3 py-1.5 text-center text-suave transition-colors duration-300 hover:text-texto"
           >
             {languages[alt.lang].curto}
           </a>
@@ -40,14 +43,97 @@ const t = useTranslations(lang);
   </ul>
 </nav>
 
+<style>
+  /* O idioma atual: pílula verde-água com texto escuro. */
+  .idioma[aria-current='page'] {
+    background-color: var(--color-destaque);
+    color: var(--color-fundo);
+    font-weight: 600;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--color-destaque) 35%, transparent);
+  }
+
+  /* Durante a troca, quem desenha a pílula é o elemento que desliza. */
+  [data-trocando] .idioma[aria-current='page'] {
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--color-suave);
+    font-weight: 400;
+  }
+
+  [data-trocando] .idioma[data-destino] {
+    color: var(--color-fundo);
+    font-weight: 600;
+  }
+
+  .pilula {
+    box-shadow: 0 0 18px color-mix(in srgb, var(--color-destaque) 35%, transparent);
+  }
+</style>
+
 <script>
+  const DURACAO = 480;
+  const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function salvarEscolha(idioma: string) {
+    try {
+      localStorage.setItem('idioma-escolhido', idioma);
+    } catch {
+      // Navegação privada pode bloquear o localStorage; o seletor continua funcionando.
+    }
+  }
+
+  // Vale para o seletor e para o link da sugestão de idioma: quem escolheu não recebe mais a sugestão.
   document.querySelectorAll<HTMLAnchorElement>('[data-escolher-idioma]').forEach((link) => {
-    link.addEventListener('click', () => {
-      try {
-        localStorage.setItem('idioma-escolhido', link.dataset.escolherIdioma ?? '');
-      } catch {
-        // Navegação privada pode bloquear o localStorage; o seletor continua funcionando.
-      }
+    link.addEventListener('click', () => salvarEscolha(link.dataset.escolherIdioma ?? ''));
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-seletor-idioma]').forEach((seletor) => {
+    const lista = seletor.querySelector('ul');
+    const pilula = seletor.querySelector<HTMLElement>('[data-pilula]');
+    if (!lista || !pilula) return;
+
+    seletor.querySelectorAll<HTMLAnchorElement>('a[data-escolher-idioma]').forEach((destino) => {
+      destino.addEventListener('click', (evento) => {
+        const atual = seletor.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+        const abrirEmOutraAba = evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0;
+        if (!atual || destino === atual) {
+          if (destino === atual) evento.preventDefault();
+          return;
+        }
+        if (abrirEmOutraAba || reduzir.matches || !pilula.animate) return;
+
+        evento.preventDefault();
+        // A borda da frente sai antes e a de trás chega depois: a pílula se estica como uma gota.
+        const x0 = atual.parentElement!.offsetLeft;
+        const w0 = atual.offsetWidth;
+        const x1 = destino.parentElement!.offsetLeft;
+        const w1 = destino.offsetWidth;
+        const paraDireita = x1 > x0;
+        const meio = (a: number, b: number, k: number) => a + (b - a) * k;
+        const esquerda = meio(x0, x1, paraDireita ? 0.22 : 0.78);
+        const direita = meio(x0 + w0, x1 + w1, paraDireita ? 0.78 : 0.22);
+
+        lista.setAttribute('data-trocando', '');
+        destino.setAttribute('data-destino', '');
+        pilula.classList.remove('hidden');
+        const animacao = pilula.animate(
+          [
+            { left: `${x0}px`, width: `${w0}px` },
+            { left: `${esquerda}px`, width: `${direita - esquerda}px`, offset: 0.45 },
+            { left: `${x1}px`, width: `${w1}px` },
+          ],
+          { duration: DURACAO, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' },
+        );
+        animacao.finished.then(() => window.location.assign(destino.href));
+      });
+    });
+
+    // Ao voltar pelo botão "voltar" do navegador, a página pode vir do cache com a pílula no meio da troca.
+    window.addEventListener('pageshow', () => {
+      lista.removeAttribute('data-trocando');
+      seletor.querySelector('[data-destino]')?.removeAttribute('data-destino');
+      pilula.getAnimations().forEach((animacao) => animacao.cancel());
+      pilula.classList.add('hidden');
     });
   });
 </script>
