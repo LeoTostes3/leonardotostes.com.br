@@ -1,0 +1,17 @@
+---
+/**
+ * Hero provisório. O hero 3D com Three.js (e a versão leve para celular) entra num PR próprio.
+ */
+import { site } from '../../config/site';
+import type { Lang } from '../../i18n/ui';
+import { useTranslations } from '../../i18n/utils';
+
+const t = useTranslations(Astro.props.lang as Lang);
+---
+
+<section aria-labelledby="hero-titulo" class="relative flex min-h-[80dvh] items-center">
+  <div class="mx-auto w-full max-w-6xl px-6">
+    <p class="mb-4 font-mono text-xs tracking-[0.3em] text-destaque uppercase">{t('hero.subtitulo')}</p>
+    <h1 id="hero-titulo" class="text-5xl font-semibold tracking-tight md:text-7xl">{site.nome}</h1>
+  </div>
+</section>

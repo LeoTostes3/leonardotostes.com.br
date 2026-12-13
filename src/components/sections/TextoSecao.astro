@@ -1,0 +1,26 @@
+---
+/** Seções de texto corrido: "Sobre" e "Liderança". O texto vem de src/content/secoes. */
+import { render } from 'astro:content';
+import Section from '../Section.astro';
+import type { Lang } from '../../i18n/ui';
+import { getSecao } from '../../lib/content';
+
+interface Props {
+  lang: Lang;
+  nome: 'sobre' | 'lideranca';
+}
+
+const { lang, nome } = Astro.props;
+const secao = await getSecao(lang, nome);
+const Content = secao ? (await render(secao)).Content : null;
+---
+
+{
+  secao && Content && (
+    <Section id={nome} titulo={secao.data.titulo}>
+      <div class="max-w-3xl space-y-4 text-lg leading-relaxed text-suave">
+        <Content />
+      </div>
+    </Section>
+  )
+}

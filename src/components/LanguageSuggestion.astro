@@ -1,0 +1,89 @@
+---
+/**
+ * Sugere o idioma do navegador, sem redirecionar (decisão 3 da ata).
+ * Só aparece se: a pessoa ainda não escolheu um idioma no seletor, não fechou a sugestão antes,
+ * e o idioma preferido do navegador é outro dos idiomas do site.
+ */
+import { languages, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  alternates: { lang: Lang; href: string }[];
+}
+
+const { lang, alternates } = Astro.props;
+const outros = alternates.filter((alt) => alt.lang !== lang);
+---
+
+<div data-sugestao-idioma data-atual={lang} hidden>
+  {
+    outros.map((alt) => (
+      <div
+        data-sugestao={alt.lang}
+        lang={languages[alt.lang].htmlLang}
+        hidden
+        class="border-b border-borda bg-superficie"
+      >
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3 text-sm">
+          <p class="text-suave">
+            {ui[alt.lang]['idioma.sugestao']}{' '}
+            <a href={alt.href} data-escolher-idioma={alt.lang} class="text-destaque underline underline-offset-4">
+              {ui[alt.lang]['idioma.ver']}
+            </a>
+          </p>
+          <button type="button" data-fechar-sugestao class="text-suave hover:text-texto">
+            <span aria-hidden="true">✕</span>
+            <span class="sr-only">{ui[alt.lang]['idioma.fechar']}</span>
+          </button>
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  const CHAVE_ESCOLHA = 'idioma-escolhido';
+  const CHAVE_FECHADA = 'sugestao-idioma-fechada';
+
+  function ler(chave: string) {
+    try {
+      return localStorage.getItem(chave);
+    } catch {
+      return null;
+    }
+  }
+
+  const caixa = document.querySelector<HTMLElement>('[data-sugestao-idioma]');
+
+  if (caixa && !ler(CHAVE_ESCOLHA) && !ler(CHAVE_FECHADA)) {
+    const atual = caixa.dataset.atual;
+    const preferido = (navigator.languages ?? [navigator.language])
+      .map((codigo) => codigo.toLowerCase().slice(0, 2))
+      .find((codigo) => ['pt', 'en', 'es'].includes(codigo));
+
+    if (preferido && preferido !== atual) {
+      const sugestao = caixa.querySelector<HTMLElement>(`[data-sugestao="${preferido}"]`);
+      if (sugestao) {
+        sugestao.hidden = false;
+        caixa.hidden = false;
+
+        caixa.querySelector('[data-fechar-sugestao]')?.addEventListener('click', () => {
+          caixa.hidden = true;
+          try {
+            localStorage.setItem(CHAVE_FECHADA, '1');
+          } catch {
+            // Sem localStorage, a sugestão só some nesta página.
+          }
+        });
+
+        sugestao.querySelector<HTMLAnchorElement>('[data-escolher-idioma]')?.addEventListener('click', (evento) => {
+          try {
+            localStorage.setItem(CHAVE_ESCOLHA, (evento.currentTarget as HTMLAnchorElement).dataset.escolherIdioma ?? '');
+          } catch {
+            // Ignora: a navegação acontece do mesmo jeito.
+          }
+        });
+      }
+    }
+  }
+</script>

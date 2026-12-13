@@ -1,0 +1,35 @@
+---
+/** Lista de projetos. Cada card leva à página do projeto, com o que ele era e qual foi a minha atuação. */
+import Section from '../Section.astro';
+import type { Lang } from '../../i18n/ui';
+import { localizedPath, splitId, useTranslations } from '../../i18n/utils';
+import { getProjetos } from '../../lib/content';
+
+const lang = Astro.props.lang as Lang;
+const t = useTranslations(lang);
+const projetos = await getProjetos(lang);
+---
+
+<Section id="projetos" titulo={t('nav.projetos')}>
+  <ul class="grid gap-6 md:grid-cols-2">
+    {
+      projetos.map((projeto) => (
+        <li>
+          <a
+            href={localizedPath(lang, 'projetos', splitId(projeto.id).slug)}
+            class="group block h-full rounded-lg border border-borda bg-superficie p-6 transition-colors hover:border-destaque"
+          >
+            <p class="font-mono text-xs text-suave">
+              {projeto.data.empresa} · {projeto.data.papel}
+            </p>
+            <h3 class="mt-2 text-xl font-medium">{projeto.data.titulo}</h3>
+            <p class="mt-2 text-suave">{projeto.data.resumo}</p>
+            <span class="mt-4 inline-block text-sm text-destaque">
+              {t('projetos.verMais')} <span aria-hidden="true">→</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Section>

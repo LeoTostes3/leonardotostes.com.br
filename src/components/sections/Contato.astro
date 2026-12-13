@@ -1,0 +1,36 @@
+---
+/**
+ * Contato (decisão 10 da ata): e-mail, LinkedIn e WhatsApp só como botão, sem o número escrito.
+ * Os dados ficam em src/config/site.ts. Um campo vazio esconde o botão correspondente.
+ */
+import Section from '../Section.astro';
+import { site } from '../../config/site';
+import type { Lang } from '../../i18n/ui';
+import { useTranslations } from '../../i18n/utils';
+
+const t = useTranslations(Astro.props.lang as Lang);
+const { email, linkedin, whatsapp }: { email: string; linkedin: string; whatsapp: string } = site.contato;
+
+const botoes: { href: string; label: string; externo?: boolean }[] = [];
+if (email) botoes.push({ href: `mailto:${email}`, label: t('contato.email') });
+if (linkedin) botoes.push({ href: linkedin, label: t('contato.linkedin'), externo: true });
+if (whatsapp) botoes.push({ href: `https://wa.me/${whatsapp}`, label: t('contato.whatsapp'), externo: true });
+---
+
+<Section id="contato" titulo={t('contato.titulo')}>
+  <ul class="flex flex-wrap gap-4">
+    {
+      botoes.map((botao) => (
+        <li>
+          <a
+            href={botao.href}
+            {...(botao.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            class="inline-block rounded-full border border-borda px-6 py-3 transition-colors hover:border-destaque hover:text-destaque"
+          >
+            {botao.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Section>

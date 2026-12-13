@@ -1,0 +1,8 @@
+{
+  "titulo": "Stack and skills",
+  "categorias": [
+    { "nome": "Back end (example)", "itens": [".NET", "C#", "SQL Server"] },
+    { "nome": "Front end (example)", "itens": ["Angular", "TypeScript"] },
+    { "nome": "Leadership (example)", "itens": ["Mentoring", "Architecture"] }
+  ]
+}
