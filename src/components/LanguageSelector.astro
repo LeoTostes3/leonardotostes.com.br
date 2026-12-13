@@ -71,8 +71,7 @@ const t = useTranslations(lang);
 </style>
 
 <script>
-  const DURACAO = 480;
-  const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
+  import { deslizarGota, reduzirMovimento } from '../lib/gota';
 
   function salvarEscolha(idioma: string) {
     try {
@@ -100,31 +99,15 @@ const t = useTranslations(lang);
           if (destino === atual) evento.preventDefault();
           return;
         }
-        if (abrirEmOutraAba || reduzir.matches || !pilula.animate) return;
+        if (abrirEmOutraAba || reduzirMovimento() || !pilula.animate) return;
 
         evento.preventDefault();
-        // A borda da frente sai antes e a de trás chega depois: a pílula se estica como uma gota.
-        const x0 = atual.parentElement!.offsetLeft;
-        const w0 = atual.offsetWidth;
-        const x1 = destino.parentElement!.offsetLeft;
-        const w1 = destino.offsetWidth;
-        const paraDireita = x1 > x0;
-        const meio = (a: number, b: number, k: number) => a + (b - a) * k;
-        const esquerda = meio(x0, x1, paraDireita ? 0.22 : 0.78);
-        const direita = meio(x0 + w0, x1 + w1, paraDireita ? 0.78 : 0.22);
-
         lista.setAttribute('data-trocando', '');
         destino.setAttribute('data-destino', '');
         pilula.classList.remove('hidden');
-        const animacao = pilula.animate(
-          [
-            { left: `${x0}px`, width: `${w0}px` },
-            { left: `${esquerda}px`, width: `${direita - esquerda}px`, offset: 0.45 },
-            { left: `${x1}px`, width: `${w1}px` },
-          ],
-          { duration: DURACAO, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' },
-        );
-        animacao.finished.then(() => window.location.assign(destino.href));
+        const de = { x: atual.parentElement!.offsetLeft, largura: atual.offsetWidth };
+        const para = { x: destino.parentElement!.offsetLeft, largura: destino.offsetWidth };
+        deslizarGota(pilula, de, para, { fill: 'forwards' }).finished.then(() => window.location.assign(destino.href));
       });
     });
 
