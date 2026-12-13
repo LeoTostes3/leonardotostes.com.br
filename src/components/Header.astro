@@ -131,37 +131,73 @@ const links = [
       visivel = true;
     }
 
+    const secoes = itens
+      .map((item) => document.getElementById(item.dataset.secao ?? ''))
+      .filter((secao): secao is HTMLElement => secao !== null);
+    const itemDa = (secao: HTMLElement | undefined) => itens.find((item) => item.dataset.secao === secao?.id);
+    const marcar = (alvo: HTMLElement | undefined) =>
+      itens.forEach((item) => (item === alvo ? item.setAttribute('aria-current', 'location') : item.removeAttribute('aria-current')));
+    // A linha só fica presa ao mouse ou ao foco do teclado; o foco que sobra de um clique não conta.
+    let teclado = false;
+    window.addEventListener('keydown', () => (teclado = true), true);
+    window.addEventListener('pointerdown', () => (teclado = false), true);
+    const livre = () => !menu.matches(':hover') && !(teclado && menu.contains(document.activeElement));
+
+    // Item clicado: fica marcado enquanto a página rola até a seção dele, sem a linha passar pelas do caminho.
+    let clicado: HTMLElement | undefined;
+    let soltar = 0;
+    const soltarDepois = (ms: number) => {
+      window.clearTimeout(soltar);
+      soltar = window.setTimeout(() => (clicado = undefined), ms);
+    };
+
     itens.forEach((item) => {
       item.addEventListener('mouseenter', () => irPara(item));
-      item.addEventListener('focus', () => irPara(item));
+      item.addEventListener('focus', () => {
+        if (teclado) irPara(item);
+      });
+      item.addEventListener('click', () => {
+        if (!document.getElementById(item.dataset.secao ?? '')) return;
+        clicado = item;
+        marcar(item);
+        irPara(item);
+        soltarDepois(300);
+      });
     });
     menu.addEventListener('mouseleave', () => irPara(atual()));
     menu.addEventListener('focusout', (evento) => {
       if (!menu.contains(evento.relatedTarget as Node)) irPara(atual());
     });
 
-    // Seção atual: a que está passando pelo meio da tela. Só existe na página inicial.
-    const secoes = itens
-      .map((item) => document.getElementById(item.dataset.secao ?? ''))
-      .filter((secao): secao is HTMLElement => secao !== null);
+    // Seção atual: a última cujo topo já passou do meio da tela. Só existe na página inicial.
     if (secoes.length === 0) return;
 
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        for (const entrada of entradas) {
-          if (!entrada.isIntersecting) continue;
-          itens.forEach((item) => {
-            if (item.dataset.secao === entrada.target.id) item.setAttribute('aria-current', 'location');
-            else item.removeAttribute('aria-current');
+    function secaoAtual() {
+      const fimDaPagina = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (fimDaPagina) return secoes[secoes.length - 1];
+      // No hero, acima da primeira seção, nenhuma fica marcada.
+      return secoes.filter((secao) => secao.getBoundingClientRect().top <= window.innerHeight / 2).pop();
+    }
+
+    function atualizar() {
+      marcar(itemDa(secaoAtual()));
+      if (livre()) irPara(atual());
+    }
+
+    let quadro = 0;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (clicado) return soltarDepois(150);
+        if (!quadro)
+          quadro = requestAnimationFrame(() => {
+            quadro = 0;
+            atualizar();
           });
-        }
-        // Acima da primeira seção (no hero), nenhum item fica marcado.
-        if (window.scrollY < secoes[0].offsetTop - window.innerHeight / 2) itens.forEach((item) => item.removeAttribute('aria-current'));
-        if (!menu.matches(':hover') && !menu.contains(document.activeElement)) irPara(atual());
       },
-      { rootMargin: '-45% 0px -50% 0px' },
+      { passive: true },
     );
-    secoes.forEach((secao) => observador.observe(secao));
+    atualizar();
 
     // Se a largura dos itens mudar (fonte carregando, tela girando), a linha acompanha sem animar.
     const reposicionar = () => {
