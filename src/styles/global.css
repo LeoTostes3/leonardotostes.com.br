@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Fonte do logotipo, hospedada no próprio site (Fontsource, licença SIL OFL 1.1). Só latim, peso 400. */
+@import "@fontsource/instrument-serif/latin-400.css";
 
 /*
  * Identidade visual: base escura minimalista premium (decisão 9 da ata).
@@ -14,6 +16,7 @@
   --color-destaque: #5eead4;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
 }
 

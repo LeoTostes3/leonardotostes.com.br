@@ -25,20 +25,153 @@ const links = [
 
 <header class="sticky top-0 z-40 border-b border-borda bg-fundo/80 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
-    <a href={home} class="font-mono text-sm tracking-widest uppercase">{site.nome}</a>
-    <nav aria-label="Menu" class="hidden md:block">
+    <a href={home} class="logo font-serif text-2xl leading-none whitespace-nowrap">
+      {site.nome}<span aria-hidden="true" class="cursor"></span>
+    </a>
+    <nav aria-label="Menu" class="relative hidden md:block" data-menu>
       <ul class="flex gap-6 text-sm text-suave">
         {
           links.map((link) => (
             <li>
-              <a href={`${home}#${link.id}`} class="transition-colors hover:text-texto">
+              <a
+                href={`${home}#${link.id}`}
+                data-secao={link.id}
+                class="item-menu block py-2 transition-colors duration-300 hover:text-texto focus-visible:text-texto"
+              >
                 {link.label}
               </a>
             </li>
           ))
         }
       </ul>
+      <span
+        aria-hidden="true"
+        data-linha-menu
+        class="linha-menu pointer-events-none absolute bottom-0.5 left-0 h-px w-0 rounded-full bg-destaque opacity-0 transition-opacity duration-300"
+      ></span>
     </nav>
     <LanguageSelector lang={lang} alternates={alternates} />
   </div>
 </header>
+
+<style>
+  /* Logotipo: o nome com um cursor verde-água piscando no fim, como se estivesse sendo digitado. */
+  .logo {
+    letter-spacing: -0.005em;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 0.085em;
+    height: 0.78em;
+    margin-left: 0.1em;
+    vertical-align: -0.04em;
+    background: var(--color-destaque);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--color-destaque) 90%, transparent);
+    animation: piscar 1.1s steps(1) infinite;
+  }
+
+  .logo:hover .cursor,
+  .logo:focus-visible .cursor {
+    animation-duration: 0.45s;
+  }
+
+  @keyframes piscar {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Com movimento reduzido, o cursor fica aceso, parado. */
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
+
+  .linha-menu {
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-destaque) 80%, transparent);
+  }
+
+  /* A seção em que a pessoa está fica com o texto claro. */
+  .item-menu[aria-current='location'] {
+    color: var(--color-texto);
+  }
+</style>
+
+<script>
+  /*
+   * Linha do menu: uma única linha verde-água segue o mouse de item em item, com o movimento de
+   * "gota" do design system. Fora do menu, ela marca a seção da página em que a pessoa está.
+   */
+  import { deslizarGota, faixaDe, reduzirMovimento, type Faixa } from '../lib/gota';
+
+  document.querySelectorAll<HTMLElement>('[data-menu]').forEach((menu) => {
+    const linha = menu.querySelector<HTMLElement>('[data-linha-menu]');
+    const itens = [...menu.querySelectorAll<HTMLAnchorElement>('a[data-secao]')];
+    if (!linha || itens.length === 0) return;
+
+    let visivel = false;
+    const faixaDoItem = (item: HTMLElement): Faixa => ({ x: item.offsetLeft, largura: item.offsetWidth });
+    const atual = () => itens.find((item) => item.getAttribute('aria-current') === 'location');
+
+    /** Leva a linha até o item; sem item, apaga a linha. */
+    function irPara(item: HTMLElement | undefined) {
+      if (!item) {
+        linha!.classList.add('opacity-0');
+        visivel = false;
+        return;
+      }
+      const para = faixaDoItem(item);
+      // Se a linha estava apagada, ela aparece direto no item, sem deslizar.
+      if (visivel && !reduzirMovimento()) deslizarGota(linha!, faixaDe(linha!), para);
+      linha!.style.left = `${para.x}px`;
+      linha!.style.width = `${para.largura}px`;
+      linha!.classList.remove('opacity-0');
+      visivel = true;
+    }
+
+    itens.forEach((item) => {
+      item.addEventListener('mouseenter', () => irPara(item));
+      item.addEventListener('focus', () => irPara(item));
+    });
+    menu.addEventListener('mouseleave', () => irPara(atual()));
+    menu.addEventListener('focusout', (evento) => {
+      if (!menu.contains(evento.relatedTarget as Node)) irPara(atual());
+    });
+
+    // Seção atual: a que está passando pelo meio da tela. Só existe na página inicial.
+    const secoes = itens
+      .map((item) => document.getElementById(item.dataset.secao ?? ''))
+      .filter((secao): secao is HTMLElement => secao !== null);
+    if (secoes.length === 0) return;
+
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const entrada of entradas) {
+          if (!entrada.isIntersecting) continue;
+          itens.forEach((item) => {
+            if (item.dataset.secao === entrada.target.id) item.setAttribute('aria-current', 'location');
+            else item.removeAttribute('aria-current');
+          });
+        }
+        // Acima da primeira seção (no hero), nenhum item fica marcado.
+        if (window.scrollY < secoes[0].offsetTop - window.innerHeight / 2) itens.forEach((item) => item.removeAttribute('aria-current'));
+        if (!menu.matches(':hover') && !menu.contains(document.activeElement)) irPara(atual());
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    secoes.forEach((secao) => observador.observe(secao));
+
+    // Se a largura dos itens mudar (fonte carregando, tela girando), a linha acompanha sem animar.
+    const reposicionar = () => {
+      const item = atual();
+      if (item && visivel) {
+        linha.style.left = `${item.offsetLeft}px`;
+        linha.style.width = `${item.offsetWidth}px`;
+      }
+    };
+    window.addEventListener('resize', reposicionar);
+    document.fonts?.ready.then(reposicionar);
+  });
+</script>
