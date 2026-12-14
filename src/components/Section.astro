@@ -1,16 +1,28 @@
 ---
-/** Moldura comum de todas as seções da página inicial. */
+/**
+ * Moldura comum de todas as seções da página inicial.
+ * Com `etiqueta`, o título vira um rótulo pequeno (mono, maiúsculo, na cor de destaque), para
+ * deixar o texto da seção abrir sozinho; continua sendo o <h2> da seção para leitores de tela.
+ */
 interface Props {
   id: string;
   titulo: string;
+  etiqueta?: boolean;
 }
 
-const { id, titulo } = Astro.props;
+const { id, titulo, etiqueta = false } = Astro.props;
 ---
 
 <section id={id} aria-labelledby={`${id}-titulo`} class="scroll-mt-20 border-t border-borda">
   <div class="mx-auto max-w-6xl px-6 py-20 md:py-28">
-    <h2 id={`${id}-titulo`} class="mb-10 text-2xl font-semibold tracking-tight md:text-3xl">{titulo}</h2>
+    <h2
+      id={`${id}-titulo`}
+      class={etiqueta
+        ? 'mb-6 font-mono text-[0.7rem] tracking-[0.18em] text-destaque uppercase sm:text-xs sm:tracking-[0.32em]'
+        : 'mb-10 text-2xl font-semibold tracking-tight md:text-3xl'}
+    >
+      {titulo}
+    </h2>
     <slot />
   </div>
 </section>

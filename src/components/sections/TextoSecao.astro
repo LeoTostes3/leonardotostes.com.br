@@ -1,12 +1,14 @@
 ---
 /**
  * Seções de texto corrido: "Sobre" e "Liderança". O texto vem de src/content/secoes.
- * O "Sobre" é a segunda dobra do site: texto grande, que acende palavra por palavra ao rolar.
+ * O "Sobre" é a segunda dobra do site: o primeiro parágrafo é o destaque, em letra grande, e os
+ * outros são o corpo; as palavras acendem uma a uma ao rolar.
  */
 import { render } from 'astro:content';
 import Section from '../Section.astro';
 import type { Lang } from '../../i18n/ui';
 import { getSecao } from '../../lib/content';
+import { lerOpcoesSobre } from '../../lib/rascunhos';
 
 interface Props {
   lang: Lang;
@@ -17,13 +19,15 @@ const { lang, nome } = Astro.props;
 const secao = await getSecao(lang, nome);
 const Content = secao ? (await render(secao)).Content : null;
 const destaque = nome === 'sobre';
+// Só em desenvolvimento: opções de texto do Sobre, lidas de um rascunho fora do repositório.
+const opcoes = destaque && import.meta.env.DEV ? lerOpcoesSobre() : [];
 ---
 
 {
   secao && Content && (
-    <Section id={nome} titulo={secao.data.titulo}>
+    <Section id={nome} titulo={secao.data.titulo} etiqueta={destaque}>
       {destaque ? (
-        <div data-leitura class="leitura max-w-4xl space-y-6 font-serif text-3xl leading-[1.15] text-texto md:text-5xl">
+        <div data-leitura class="leitura max-w-4xl text-texto">
           <Content />
         </div>
       ) : (
@@ -35,11 +39,103 @@ const destaque = nome === 'sobre';
   )
 }
 
+{
+  opcoes.length > 0 && (
+    <Fragment>
+      {opcoes.map((o, i) => (
+        <template data-sobre-opcao={i + 1}>
+          {o.paragrafos.map((p) => (
+            <p>{p}</p>
+          ))}
+        </template>
+      ))}
+      <script is:inline>
+        // Troca o texto do Sobre pela opção pedida (?sobre=N) antes de o resto da página medi-lo.
+        (() => {
+          const n = new URLSearchParams(location.search).get('sobre') || '1';
+          const t = document.querySelector(`template[data-sobre-opcao="${n}"]`);
+          const alvo = document.querySelector('[data-leitura]');
+          if (t && alvo) alvo.replaceChildren(t.content.cloneNode(true));
+        })();
+      </script>
+      <nav data-seletor-sobre aria-label="Opções do Sobre (só em desenvolvimento)" class="seletor-sobre">
+        {opcoes.map((o, i) => (
+          <button type="button" data-valor={i + 1} title={o.pilares}>
+            {o.titulo}
+          </button>
+        ))}
+      </nav>
+    </Fragment>
+  )
+}
+
 <style>
+  /* Destaque: o primeiro parágrafo, em serifa grande. */
+  .leitura :global(p:first-child) {
+    font-family: var(--font-serif);
+    font-size: 1.875rem;
+    line-height: 1.15;
+  }
+
+  /* Corpo: os parágrafos seguintes, menores e mais leves. */
+  .leitura :global(p + p) {
+    max-width: 42rem;
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  .leitura :global(p:first-child + p) {
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .leitura :global(p:first-child) {
+      font-size: 3rem;
+    }
+
+    .leitura :global(p + p) {
+      font-size: 1.375rem;
+    }
+  }
+
   /* Palavras ainda "no escuro" ficam quase da cor da pedra; acesas, na cor do texto. */
   .leitura :global(.palavra) {
     color: color-mix(in srgb, var(--color-texto) calc(var(--luz, 1) * 100%), #2a2e35);
     text-shadow: 0 0 22px rgb(94 234 212 / var(--brilho, 0));
+  }
+
+  .seletor-sobre {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    z-index: 60;
+    display: flex;
+    gap: 4px;
+    max-width: calc(100vw - 16px);
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--color-borda);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-fundo) 85%, transparent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    backdrop-filter: blur(8px);
+  }
+
+  .seletor-sobre button {
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--color-suave);
+    cursor: pointer;
+  }
+
+  .seletor-sobre button[aria-pressed='true'] {
+    background: var(--color-destaque);
+    color: var(--color-fundo);
   }
 </style>
 
@@ -47,4 +143,15 @@ const destaque = nome === 'sobre';
   import { iniciarLeitura } from '../../lib/leitura';
 
   document.querySelectorAll<HTMLElement>('[data-leitura]').forEach(iniciarLeitura);
+
+  // Seletor das opções do Sobre (só existe em desenvolvimento).
+  const pedida = new URLSearchParams(location.search).get('sobre') || '1';
+  document.querySelectorAll<HTMLButtonElement>('[data-seletor-sobre] button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.valor === pedida));
+    b.addEventListener('click', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('sobre', b.dataset.valor!);
+      location.href = url.href;
+    });
+  });
 </script>
