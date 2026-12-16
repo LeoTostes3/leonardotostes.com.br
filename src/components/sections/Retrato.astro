@@ -1,0 +1,55 @@
+---
+/**
+ * Foto do Sobre como "retrato em código" (motor em src/lib/retrato.ts).
+ * Sem JavaScript ou com movimento reduzido, é só a foto.
+ */
+import { Image } from 'astro:assets';
+import retrato from '../../assets/retrato.webp';
+import { site } from '../../config/site';
+import type { Lang } from '../../i18n/ui';
+import { useTranslations } from '../../i18n/utils';
+
+const t = useTranslations(Astro.props.lang as Lang);
+---
+
+<div data-retrato data-nome={site.nome} class="retrato">
+  <Image
+    src={retrato}
+    alt={t('sobre.retrato')}
+    widths={[400, 648]}
+    sizes="(min-width: 1024px) 400px, 320px"
+    quality={82}
+    class="block size-full"
+  />
+</div>
+
+<style>
+  .retrato {
+    position: relative;
+    width: min(100%, 20rem);
+    aspect-ratio: 4 / 5;
+    margin: 3.5rem auto 0;
+  }
+
+  .retrato[data-ativo] :global(img) {
+    opacity: 0;
+  }
+
+  /* Ao lado do texto, o retrato acompanha a leitura. */
+  @media (min-width: 1024px) {
+    .retrato {
+      position: sticky;
+      top: 7rem;
+      width: 25rem;
+      margin: 0;
+    }
+  }
+</style>
+
+<script>
+  import { iniciarRetrato } from '../../lib/retrato';
+
+  const el = document.querySelector<HTMLElement>('[data-retrato]');
+  const texto = document.querySelector<HTMLElement>('[data-leitura]')?.textContent;
+  if (el && texto) iniciarRetrato(el, texto, el.dataset.nome!);
+</script>
