@@ -56,7 +56,8 @@ void main(){
   // O verde-água acende no fundo dos sulcos, perto da luz.
   col += VERDE * a.b * (.012 + .9 * att * att * att);
   col *= 1. - .45 * length((tela - .5) * vec2(1., .8));
-  o = vec4(col * uRevela, 1.);
+  // Apagada, a pedra fica da cor do fundo do site (#0a0b0d), sem emenda com a seção seguinte.
+  o = vec4(mix(vec3(10., 11., 13.) / 255., col, uRevela), 1.);
 }`;
 
 const suave = (x: number) => x * x * (3 - 2 * x);

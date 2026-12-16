@@ -2,10 +2,11 @@
 /**
  * Seções de texto corrido: "Sobre" e "Liderança". O texto vem de src/content/secoes.
  * O "Sobre" é a segunda dobra do site: o primeiro parágrafo é o destaque, em letra grande, e os
- * outros são o corpo; as palavras acendem uma a uma ao rolar.
+ * outros são o corpo; as palavras acendem uma a uma ao rolar. Ao lado dele fica o retrato em código.
  */
 import { render } from 'astro:content';
 import Section from '../Section.astro';
+import Retrato from './Retrato.astro';
 import type { Lang } from '../../i18n/ui';
 import { getSecao } from '../../lib/content';
 import { lerOpcoesSobre } from '../../lib/rascunhos';
@@ -27,8 +28,11 @@ const opcoes = destaque && import.meta.env.DEV ? lerOpcoesSobre() : [];
   secao && Content && (
     <Section id={nome} titulo={secao.data.titulo} etiqueta={destaque}>
       {destaque ? (
-        <div data-leitura class="leitura max-w-4xl text-texto">
-          <Content />
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-16">
+          <div data-leitura class="leitura max-w-4xl text-texto">
+            <Content />
+          </div>
+          <Retrato lang={lang} />
         </div>
       ) : (
         <div class="max-w-3xl space-y-4 text-lg leading-relaxed text-suave">
