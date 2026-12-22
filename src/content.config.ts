@@ -85,13 +85,16 @@ const secoes = defineCollection({
 const competencias = defineCollection({
   loader: glob({ base: './src/content/competencias', pattern: '*.json' }),
   schema: z.object({
-    titulo: z.string(),
-    categorias: z.array(
-      z.object({
-        nome: z.string(),
-        itens: z.array(z.string()),
-      }),
-    ),
+    frase: z.string(),
+    /** Abre a seção em destaque. Cada item de "itens", aqui e nas áreas, precisa de um logo em src/lib/logos.ts. */
+    ia: z.object({ nome: z.string(), texto: z.string(), itens: z.array(z.string()) }),
+    areas: z.array(z.object({ nome: z.string(), itens: z.array(z.string()) })),
+    praticas: z.object({ nome: z.string(), texto: z.string() }),
+    soft: z.array(z.object({ nome: z.string(), texto: z.string() })),
+    formacao: z.object({
+      titulo: z.string(),
+      cursos: z.array(z.object({ nome: z.string(), texto: z.string() })),
+    }),
   }),
 });
 

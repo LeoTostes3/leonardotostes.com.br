@@ -1,8 +1,51 @@
 {
-  "titulo": "Stack y competencias",
-  "categorias": [
-    { "nome": "Back end (ejemplo)", "itens": [".NET", "C#", "SQL Server"] },
-    { "nome": "Front end (ejemplo)", "itens": ["Angular", "TypeScript"] },
-    { "nome": "Liderazgo (ejemplo)", "itens": ["Mentoría", "Arquitectura"] }
-  ]
+  "frase": "Lo que sé hacer y la forma en que lo hago.",
+  "ia": {
+    "nome": "IA First",
+    "texto": "Todo mi trabajo empieza con agentes autónomos.",
+    "itens": ["Claude Code"]
+  },
+  "areas": [
+    {
+      "nome": "Back-end",
+      "itens": ["C#", "VB.NET", "Java", ".NET"]
+    },
+    {
+      "nome": "Front-end",
+      "itens": ["JavaScript", "TypeScript", "Angular", "Vue.js"]
+    },
+    {
+      "nome": "Móvil",
+      "itens": ["React Native", "Flutter", "Kotlin", "Android"]
+    },
+    {
+      "nome": "Bases de datos y BI",
+      "itens": ["SQL Server", "MySQL", "MongoDB", "DynamoDB", "Power BI"]
+    },
+    {
+      "nome": "Mensajería y acceso",
+      "itens": ["Kafka", "RabbitMQ", "Keycloak"]
+    },
+    {
+      "nome": "Nube y entrega",
+      "itens": ["AWS", "Azure", "Docker", "Kubernetes", "Git"]
+    }
+  ],
+  "praticas": { "nome": "Prácticas", "texto": "APIs REST, CI/CD, DDD, TDD, Clean Code y SOLID" },
+  "soft": [
+    { "nome": "Resolución de problemas", "texto": "Lo resuelvo o sé a quién acudir." },
+    { "nome": "Comunicación asertiva", "texto": "Me aseguro de que el otro entendió." },
+    { "nome": "Inteligencia emocional", "texto": "Mantengo la calma bajo presión." },
+    { "nome": "Negociación", "texto": "Equilibro intereses distintos." },
+    { "nome": "Proactividad", "texto": "Anticipo necesidades." },
+    { "nome": "Antifragilidad", "texto": "Crezco con los errores y la incertidumbre." },
+    { "nome": "Trabajo en equipo", "texto": "Comparto ideas y coopero." }
+  ],
+  "formacao": {
+    "titulo": "Formación",
+    "cursos": [
+      { "nome": "Desarrollo Móvil", "texto": "Posgrado, Instituto Infnet, 2022" },
+      { "nome": "Sistemas de Información", "texto": "Grado universitario, Universidade Estácio de Sá, 2012" }
+    ]
+  }
 }

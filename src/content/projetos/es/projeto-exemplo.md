@@ -9,7 +9,7 @@ fim: "2022-08"
 tecnologias: [".NET", "Angular", "Azure"]
 desafio: "Qué dolor o necesidad resolvía el proyecto. Texto de ejemplo."
 ordem: 1
-confidencial: false
+confidencial: true
 ---
 
 Aquí va el texto sobre **mi actuación** en el proyecto: lo que hice, las decisiones que tomé,
