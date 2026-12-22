@@ -16,22 +16,30 @@ import { z } from 'astro/zod';
 /** Mês no formato AAAA-MM, por exemplo "2009-03". */
 const mes = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use o formato AAAA-MM, por exemplo 2009-03');
 
+/** Ano no formato AAAA, por exemplo "2009". */
+const ano = z.string().regex(/^\d{4}$/, 'Use só o ano, por exemplo 2009');
+
 /**
  * Trava de confidencialidade. É obrigatória para forçar a decisão em cada arquivo:
  * `confidencial: true` faz o item ser ignorado no build e nunca ir para o site.
  */
 const confidencial = z.boolean();
 
-/** Uma etapa da trajetória (linha do tempo de 2009 até hoje). */
+/** Uma empresa da trajetória, de 2009 até hoje: um trecho da linha do tempo. */
 const trajetoria = defineCollection({
   loader: glob({ base: './src/content/trajetoria', pattern: '**/*.md' }),
   schema: z.object({
-    cargo: z.string(),
     empresa: z.string(),
-    inicio: mes,
+    /** Cargo de entrada, só quando houve promoção: é ela que faz a linha subir. */
+    entrada: z.string().optional(),
+    /** Cargo atual ou o último nesta empresa. */
+    cargo: z.string(),
+    inicio: ano,
     /** Deixe sem `fim` para a etapa atual. */
-    fim: mes.optional(),
-    /** Uma ou duas frases para a linha do tempo. O texto longo vai no corpo do arquivo. */
+    fim: ano.optional(),
+    /** Ano da promoção, se souber: aparece junto dela na linha. */
+    promocao: ano.optional(),
+    /** Duas ou três frases. */
     resumo: z.string(),
     tecnologias: z.array(z.string()).default([]),
     /** Nomes dos arquivos (sem .md) dos projetos ligados a esta etapa. */

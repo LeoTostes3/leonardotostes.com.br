@@ -1,37 +1,242 @@
 ---
-/** Linha do tempo de 2009 até hoje. Cada etapa é um arquivo em src/content/trajetoria/<idioma>. */
-import Section from '../Section.astro';
+/**
+ * Trajetória, "A linha que sobe": a carreira escrita como uma linha só, de 2009 até hoje. Na frente do
+ * cursor o código está solto; conforme ele avança, as letras se alinham e viram a linha, que sobe de
+ * altura a cada promoção. Motor em src/lib/linha.ts; cada empresa é um arquivo em
+ * src/content/trajetoria/<idioma>.
+ *
+ * Sem JavaScript ou com movimento reduzido, vira uma fita que rola para o lado.
+ */
 import type { Lang } from '../../i18n/ui';
-import { formatMonth, useTranslations } from '../../i18n/utils';
+import { useTranslations } from '../../i18n/utils';
 import { getTrajetoria } from '../../lib/content';
 
 const lang = Astro.props.lang as Lang;
 const t = useTranslations(lang);
-const etapas = await getTrajetoria(lang);
+const hoje = new Date().getFullYear();
+let nivel = 0;
+/** Cada promoção sobe um nível: a linha começa em 0 (estágio) e guarda a altura de entrada e de saída. */
+const etapas = (await getTrajetoria(lang)).map(({ data }) => {
+  const de = nivel;
+  if (data.entrada) nivel += 1;
+  return { ...data, anos: Number(data.fim ?? hoje) - Number(data.inicio), de, ate: nivel };
+});
 ---
 
-<Section id="trajetoria" titulo={t('nav.trajetoria')}>
-  <ol class="relative space-y-10 border-l border-borda pl-8">
-    {
-      etapas.map(({ data }) => (
-        <li class="relative">
-          <span class="absolute top-2 -left-[2.3rem] size-2.5 rounded-full bg-destaque" aria-hidden="true" />
-          <p class="font-mono text-xs text-suave">
-            {formatMonth(lang, data.inicio)} — {data.fim ? formatMonth(lang, data.fim) : t('trajetoria.atual')}
-          </p>
-          <h3 class="mt-1 text-lg font-medium">
-            {data.cargo} <span class="text-suave">· {data.empresa}</span>
-          </h3>
-          <p class="mt-2 max-w-2xl text-suave">{data.resumo}</p>
-          {data.tecnologias.length > 0 && (
-            <ul class="mt-3 flex flex-wrap gap-2 font-mono text-xs text-suave">
-              {data.tecnologias.map((tec) => (
-                <li class="rounded border border-borda px-2 py-0.5">{tec}</li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))
+<section id="trajetoria" aria-labelledby="trajetoria-titulo" data-linha-sobe class="linha">
+  <div data-palco class="palco">
+    <canvas aria-hidden="true"></canvas>
+    <div class="topo mx-auto w-full max-w-6xl px-6">
+      <h2
+        id="trajetoria-titulo"
+        class="font-mono text-[0.7rem] tracking-[0.18em] text-destaque uppercase sm:text-xs sm:tracking-[0.32em]"
+      >
+        {t('nav.trajetoria')}
+      </h2>
+      <p class="mt-3 font-serif text-[1.875rem] leading-[1.1] text-balance md:text-5xl">{t('trajetoria.frase')}</p>
+    </div>
+    <ol>
+      {
+        etapas.map((e) => (
+          <li data-etapa data-inicio={e.inicio} data-anos={e.anos} data-de={e.de} data-ate={e.ate} data-promocao={e.promocao}>
+            <div class="texto">
+              <p class="periodo">
+                {e.inicio} — {e.fim ?? t('trajetoria.atual')}
+              </p>
+              <h3 class="font-serif">{e.empresa}</h3>
+              <p class="cargo">{e.entrada ?? e.cargo}</p>
+              <p class="resumo">{e.resumo}</p>
+              {e.tecnologias.length > 0 && <p class="tecnologias">{e.tecnologias.map((n) => n.replaceAll(' ', '\u00a0')).join('\u00a0· ')}</p>}
+            </div>
+            {e.entrada && (
+              <p class="promocao">
+                <span>
+                  {e.promocao && `${e.promocao} · `}
+                  {t('trajetoria.promocao')}
+                </span>
+                {e.cargo}
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .linha {
+    --topo: 4.5rem;
+    border-top: 1px solid var(--color-borda);
+    scroll-margin-top: var(--topo);
+  }
+
+  canvas {
+    display: none;
+  }
+
+  .topo {
+    padding-block: 5rem 3rem;
+  }
+
+  ol {
+    display: flex;
+    gap: 2.5rem;
+    padding: 0 1.5rem 4rem;
+    overflow-x: auto;
+  }
+
+  li {
+    flex: 0 0 18rem;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--color-destaque);
+  }
+
+  .periodo {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: #a9afb9;
+  }
+
+  h3 {
+    margin-top: 0.4rem;
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+
+  .cargo {
+    margin-top: 0.75rem;
+    font-weight: 500;
+  }
+
+  .resumo {
+    margin-top: 0.4rem;
+    font-weight: 300;
+    line-height: 1.5;
+    color: #c3c7ce;
+    text-wrap: pretty;
+  }
+
+  .tecnologias {
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: #8fb9b2;
+  }
+
+  .promocao {
+    margin-top: 0.9rem;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    line-height: 1.1;
+    color: var(--color-destaque);
+  }
+
+  .promocao span {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: #a9afb9;
+  }
+
+  /* Com o efeito ligado: o palco fica preso e a rolagem empurra a linha para o lado. */
+  .linha[data-ativa] {
+    height: calc(100svh - var(--topo) + var(--percurso));
+    border-top-color: transparent;
+  }
+
+  .linha[data-ativa] .palco {
+    position: sticky;
+    top: var(--topo);
+    height: calc(100svh - var(--topo));
+    overflow: hidden;
+  }
+
+  .linha[data-ativa] canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .linha[data-ativa] .topo {
+    position: relative;
+    padding-block: clamp(1.5rem, 5svh, 3.5rem) 0;
+  }
+
+  .linha[data-ativa] ol {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .linha[data-ativa] li {
+    padding: 0;
+    border: 0;
+  }
+
+  .linha[data-ativa] .texto {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--larg);
+    will-change: transform, opacity;
+  }
+
+  .linha[data-ativa] .promocao {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    margin: 0;
+    text-align: right;
+    will-change: transform, opacity;
+  }
+
+  @media (min-width: 768px) {
+    h3 {
+      font-size: 3rem;
     }
-  </ol>
-</Section>
+
+    .linha[data-ativa] .promocao {
+      font-size: 1.75rem;
+    }
+  }
+
+  /* Notebooks com tela baixa: tudo um pouco menor, para caber embaixo da linha. */
+  @media (min-width: 768px) and (max-height: 740px) {
+    .linha[data-ativa] .topo {
+      padding-top: 1.25rem;
+    }
+
+    .linha[data-ativa] h3 {
+      font-size: 2.25rem;
+    }
+
+    .linha[data-ativa] .cargo {
+      margin-top: 0.5rem;
+    }
+
+    .linha[data-ativa] .resumo {
+      font-size: 0.9375rem;
+      line-height: 1.42;
+    }
+
+    .linha[data-ativa] .tecnologias {
+      margin-top: 0.5rem;
+    }
+
+    .linha[data-ativa] .promocao {
+      font-size: 1.5rem;
+    }
+  }
+</style>
+
+<script>
+  import { iniciarLinha } from '../../lib/linha';
+
+  const linha = document.querySelector<HTMLElement>('[data-linha-sobe]');
+  if (linha) iniciarLinha(linha);
+</script>
