@@ -52,5 +52,14 @@ const pageDescription = description ?? t('meta.descricao');
       <slot />
     </main>
     <Footer lang={lang} />
+    <script>
+      // Os efeitos mudam a altura da página ao iniciar, e a rolagem até a âncora (/#projetos) se perde.
+      // Quando tudo carregou, vai até ela de novo. Ao voltar ou recarregar, o navegador cuida disso.
+      addEventListener('load', () => {
+        const [entrada] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+        if (location.hash.length < 2 || entrada?.type !== 'navigate') return;
+        document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
+      });
+    </script>
   </body>
 </html>
