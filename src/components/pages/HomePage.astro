@@ -1,11 +1,11 @@
 ---
 /**
  * Página inicial, igual nos três idiomas. Ordem das seções conforme a decisão 8 da ata:
- * Hero → Sobre → Trajetória → Projetos → Competências → Liderança → Contato.
+ * Hero → Sobre → Trajetória → Projetos → Competências → Contato.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Hero from '../sections/Hero.astro';
-import TextoSecao from '../sections/TextoSecao.astro';
+import Sobre from '../sections/Sobre.astro';
 import Trajetoria from '../sections/Trajetoria.astro';
 import Projetos from '../sections/Projetos.astro';
 import Competencias from '../sections/Competencias.astro';
@@ -22,10 +22,9 @@ const { lang } = Astro.props;
 
 <BaseLayout lang={lang} alternates={alternates()}>
   <Hero lang={lang} />
-  <TextoSecao lang={lang} nome="sobre" />
+  <Sobre lang={lang} />
   <Trajetoria lang={lang} />
   <Projetos lang={lang} />
   <Competencias lang={lang} />
-  <TextoSecao lang={lang} nome="lideranca" />
   <Contato lang={lang} />
 </BaseLayout>

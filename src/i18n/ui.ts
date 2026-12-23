@@ -19,12 +19,11 @@ export const routes = {
 
 export const ui = {
   pt: {
-    'meta.descricao': 'Portfólio profissional de Leonardo Tostes: trajetória, projetos e liderança em tecnologia.',
+    'meta.descricao': 'Portfólio profissional de Leonardo Tostes: trajetória, projetos e competências em engenharia de software.',
     'nav.sobre': 'Sobre',
     'nav.trajetoria': 'Trajetória',
     'nav.projetos': 'Projetos',
     'nav.competencias': 'Competências',
-    'nav.lideranca': 'Liderança',
     'nav.contato': 'Contato',
     'idioma.rotulo': 'Idioma',
     'idioma.sugestao': 'Este site também está disponível em português.',
@@ -56,12 +55,11 @@ export const ui = {
     'pular': 'Pular para o conteúdo',
   },
   en: {
-    'meta.descricao': 'Professional portfolio of Leonardo Tostes: career, projects and technology leadership.',
+    'meta.descricao': 'Professional portfolio of Leonardo Tostes: career, projects and software engineering skills.',
     'nav.sobre': 'About',
     'nav.trajetoria': 'Career',
     'nav.projetos': 'Projects',
     'nav.competencias': 'Skills',
-    'nav.lideranca': 'Leadership',
     'nav.contato': 'Contact',
     'idioma.rotulo': 'Language',
     'idioma.sugestao': 'This site is also available in English.',
@@ -93,12 +91,11 @@ export const ui = {
     'pular': 'Skip to content',
   },
   es: {
-    'meta.descricao': 'Portafolio profesional de Leonardo Tostes: trayectoria, proyectos y liderazgo en tecnología.',
+    'meta.descricao': 'Portafolio profesional de Leonardo Tostes: trayectoria, proyectos y competencias en ingeniería de software.',
     'nav.sobre': 'Sobre mí',
     'nav.trajetoria': 'Trayectoria',
     'nav.projetos': 'Proyectos',
     'nav.competencias': 'Competencias',
-    'nav.lideranca': 'Liderazgo',
     'nav.contato': 'Contacto',
     'idioma.rotulo': 'Idioma',
     'idioma.sugestao': 'Este sitio también está disponible en español.',

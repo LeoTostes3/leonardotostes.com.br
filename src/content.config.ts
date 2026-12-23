@@ -72,7 +72,7 @@ const projetos = defineCollection({
   }),
 });
 
-/** Textos corridos de uma seção só: "sobre" e "lideranca". */
+/** Textos corridos de uma seção só. Hoje, "sobre". */
 const secoes = defineCollection({
   loader: glob({ base: './src/content/secoes', pattern: '**/*.md' }),
   schema: z.object({
