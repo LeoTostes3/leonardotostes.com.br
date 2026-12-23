@@ -1,0 +1,190 @@
+---
+/**
+ * Página de erro, para endereços que não existem. A Vercel mostra este mesmo arquivo em qualquer endereço,
+ * então ele leva os textos nos três idiomas, e um script escolhe antes de a página aparecer: primeiro pelo
+ * endereço (/en/..., /es/...), depois pelo idioma que a pessoa já escolheu. Sem JavaScript, fica em português.
+ *
+ * O desenho é o da Trajetória: o número em cima da linha, o cursor parado e as letras ainda soltas.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../config/site';
+import { languages, langs } from '../i18n/ui';
+import { alternates, localizedPath, useTranslations } from '../i18n/utils';
+
+const t = useTranslations('pt');
+
+/** Sorteio com semente fixa, para as letras caírem sempre no mesmo lugar. */
+let semente = 7;
+const sorteio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+const glifos = [...'{}()=>;[]<>/*+&|!?:.01404'];
+const soltas = Array.from({ length: 64 }, (_, i) => {
+  const longe = (i + 1) / 64;
+  const desvio = (sorteio() * 2 - 1) * longe ** 0.7;
+  return {
+    glifo: glifos[Math.floor(sorteio() * glifos.length)],
+    estilo: `left:${(longe * 100).toFixed(1)}%;top:${(desvio * (desvio > 0 ? 3.5 : 9)).toFixed(2)}rem;opacity:${(0.9 - longe * 0.65).toFixed(2)}`,
+    perto: longe < 0.35,
+  };
+});
+---
+
+<BaseLayout lang="pt" alternates={alternates()} title={t('erro.pagina')} description={t('erro.texto')} erro>
+  <section class="erro mx-auto max-w-6xl px-6">
+    <div class="traco" aria-hidden="true">
+      <p class="numero">404</p>
+      <span class="cursor"></span>
+      <div class="soltas">
+        {soltas.map((l) => <span class:list={{ perto: l.perto }} style={l.estilo}>{l.glifo}</span>)}
+      </div>
+    </div>
+    {
+      langs.map((lang) => {
+        const texto = useTranslations(lang);
+        return (
+          <div
+            lang={languages[lang].htmlLang}
+            data-erro-idioma={lang}
+            data-titulo={`${texto('erro.pagina')} · ${site.nome}`}
+            data-inicio={localizedPath(lang)}
+            hidden={lang !== 'pt'}
+          >
+            <h1>{texto('erro.titulo')}</h1>
+            <p>{texto('erro.texto')}</p>
+            <a href={localizedPath(lang)}>{texto('erro.voltar')}</a>
+          </div>
+        );
+      })
+    }
+  </section>
+  <script is:inline>
+    (() => {
+      let idioma = /^\/(en|es)(\/|$)/.exec(location.pathname)?.[1];
+      try {
+        idioma ??= localStorage.getItem('idioma-escolhido');
+      } catch {
+        // Navegação privada pode bloquear o localStorage: fica em português.
+      }
+      const escolhido = idioma && document.querySelector(`[data-erro-idioma="${idioma}"]`);
+      if (!escolhido) return;
+      document.querySelectorAll('[data-erro-idioma]').forEach((bloco) => (bloco.hidden = bloco !== escolhido));
+      document.documentElement.lang = escolhido.lang;
+      document.title = escolhido.dataset.titulo;
+      document.querySelector('.logo').href = escolhido.dataset.inicio;
+      document.querySelectorAll('[data-seletor-idioma] a').forEach((a) => {
+        if (a.dataset.escolherIdioma === idioma) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .erro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - 4.5rem);
+    padding-block: 2rem 4rem;
+    overflow-x: clip;
+  }
+
+  .traco {
+    position: relative;
+    width: max-content;
+    margin-bottom: 2.5rem;
+    border-bottom: 2px solid var(--color-destaque);
+  }
+
+  /* A linha vem da borda esquerda da tela, como na Trajetória. */
+  .traco::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    bottom: -2px;
+    width: 50vw;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--color-destaque));
+  }
+
+  .numero {
+    padding-right: 0.12em;
+    font-family: var(--font-serif);
+    font-size: clamp(6rem, min(34vw, 38svh), 17rem);
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+    color: transparent;
+    background: linear-gradient(rgb(232 233 235 / 0.95) 15%, rgb(120 150 150 / 0.35));
+    background-clip: text;
+  }
+
+  .cursor {
+    position: absolute;
+    right: -2px;
+    bottom: -1.2rem;
+    width: 3px;
+    height: 2.25rem;
+    border-radius: 2px;
+    background: var(--color-destaque);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--color-destaque) 70%, transparent);
+    animation: piscar 1.1s steps(1) infinite;
+  }
+
+  @keyframes piscar {
+    55% {
+      opacity: 0;
+    }
+  }
+
+  .soltas {
+    position: absolute;
+    bottom: 0;
+    left: calc(100% + 0.75rem);
+    width: min(38rem, 55vw);
+    height: 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 0;
+    color: #79808c;
+  }
+
+  .soltas span {
+    position: absolute;
+  }
+
+  .soltas .perto {
+    color: var(--color-destaque);
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.875rem, 5vw, 3rem);
+    line-height: 1.1;
+  }
+
+  [data-erro-idioma] p {
+    margin-top: 0.75rem;
+    font-weight: 300;
+    color: #c3c7ce;
+  }
+
+  [data-erro-idioma] a {
+    display: inline-block;
+    margin-top: 2rem;
+    padding: 0.75rem 1.75rem;
+    border-radius: 999px;
+    background: var(--color-destaque);
+    font-weight: 500;
+    color: var(--color-fundo);
+    transition: background-color 0.2s;
+  }
+
+  [data-erro-idioma] a:hover {
+    background: #99f6e4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
+</style>

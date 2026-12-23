@@ -37,7 +37,6 @@ export function iniciarLinha(secao: HTMLElement) {
     larg: 0,
   }));
   if (!trechos.length) return;
-  secao.dataset.ativa = '';
 
   const serifa = getComputedStyle(trechos[0].li.querySelector('h3')!).fontFamily;
   const mono = getComputedStyle(trechos[0].li.querySelector('.periodo')!).fontFamily;
@@ -73,25 +72,44 @@ export function iniciarLinha(secao: HTMLElement) {
     secao.style.setProperty('--percurso', `${innerHeight * 1.9}px`);
   };
 
-  const montar = () => {
+  /** Mínimo de altura entre o título e a linha, onde ficam o ano e a promoção. */
+  const VAO = 56;
+  /** Mínimo de altura entre a linha e o texto. */
+  const ABAIXO = 30;
+
+  /**
+   * Liga o efeito e mede os textos com ele ligado. Se a tela for baixa demais para o maior deles (celular
+   * deitado, por exemplo), desliga: a seção vira a fita que rola para o lado, onde se lê tudo.
+   */
+  let cabe = true;
+  const ligar = () => {
+    secao.dataset.ativa = '';
     reservar();
     W = palco.clientWidth;
     H = palco.clientHeight;
-    dpr = Math.min(devicePixelRatio, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
     const escala = Math.min(1.3, Math.max(0.8, W / 1440));
-    margem = Math.max(24, (W - 1104) / 2);
     const [minimo, porAno] = W < 768 ? [270, 34] : [330 * escala, 78 * escala];
-    let x = 0;
     for (const t of trechos) {
-      t.x = x;
       t.w = minimo + porAno * t.anos;
-      x += t.w;
       // Em telas largas, o texto não passa do trecho da empresa, para não invadir o da próxima.
       t.larg = W < 768 ? W - 48 : Math.min(t.w - 40, 460);
       t.li.style.setProperty('--larg', `${t.larg}px`);
-      t.alturaTexto = t.texto.offsetHeight;
+    }
+    for (const t of trechos) t.alturaTexto = t.texto.offsetHeight;
+    const maior = Math.max(...trechos.map((t) => t.alturaTexto));
+    cabe = titulo.offsetHeight + 24 + VAO + ABAIXO + maior <= H;
+    if (!cabe) delete secao.dataset.ativa;
+  };
+
+  const montar = () => {
+    dpr = Math.min(devicePixelRatio, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    margem = Math.max(24, (W - 1104) / 2);
+    let x = 0;
+    for (const t of trechos) {
+      t.x = x;
+      x += t.w;
       t.promoL = t.promo?.offsetWidth ?? 0;
     }
     // No fim, a última empresa ainda está inteira na tela.
@@ -102,10 +120,10 @@ export function iniciarLinha(secao: HTMLElement) {
     const teto = titulo.offsetHeight + 24;
     const maior = Math.max(...trechos.map((t) => t.alturaTexto));
     // Em telas baixas o degrau encolhe, para o texto não sair por baixo.
-    degrau = Math.min(H * 0.19, Math.max(36, (H - 46 - (teto + 56) - maior) / 0.9));
+    degrau = Math.min(H * 0.19, Math.max(36, (H - 46 - (teto + VAO) - maior) / 0.9));
     // Enquanto a linha sobe, o texto desce junto com a câmera: essa folga também conta.
     const ocupa = trechos.map((t) => t.alturaTexto + (t.ate - t.de) * degrau * 0.9);
-    base = Math.max(teto + 56, Math.min(H * 0.6, H - 46 - Math.max(...ocupa)));
+    base = Math.max(teto + VAO, Math.min(H * 0.6, H - 46 - Math.max(...ocupa)));
     corpoAno = Math.min(H * 0.27, (trechos[0].w * SOBE[0]) / 1.8, (base - teto) / 0.72);
     const folga = Math.max(0, base - teto - corpoAno * 0.72);
     acompanha = 1 - Math.min(0.28, folga / (ultimo.ate * degrau || 1));
@@ -157,7 +175,7 @@ export function iniciarLinha(secao: HTMLElement) {
       const passou = suave(limita(estreita ? (cursor - fim + 60) / 80 : (cursor - fim - 160) / 420));
       const luz = chegou * (1 - passou * (estreita ? 1 : 0.65));
       const tx = estreita ? margem : Math.max(x, Math.min(margem, x + t.w - t.larg - 40));
-      t.texto.style.transform = `translate(${tx.toFixed(1)}px, ${(y + 30 + (1 - chegou) * 18).toFixed(1)}px)`;
+      t.texto.style.transform = `translate(${tx.toFixed(1)}px, ${(y + ABAIXO + (1 - chegou) * 18).toFixed(1)}px)`;
       t.texto.style.opacity = luz.toFixed(3);
       if (t.promo) {
         const pronto = suave(limita((cursor - t.x - t.w * 0.84) / (t.w * 0.12)));
@@ -267,7 +285,7 @@ export function iniciarLinha(secao: HTMLElement) {
   let antes = 0;
   const quadro = (agora: number) => {
     pedido = 0;
-    if (!visivel) return;
+    if (!visivel || !cabe) return;
     const dt = Math.min(100, agora - antes);
     antes = agora;
     const d = alvo - cursor;
@@ -278,12 +296,20 @@ export function iniciarLinha(secao: HTMLElement) {
   };
 
   const iniciar = () => {
+    ligar();
+    if (!cabe) return;
     montar();
     medir();
     cursor = alvo;
     desenhar(performance.now());
+    if (visivel && !pedido) pedido = requestAnimationFrame(quadro);
   };
-  reservar();
+  // Em telas baixas, mede já na abertura se cabe, para a altura da página não mudar durante a leitura.
+  if (innerHeight < 620) ligar();
+  else {
+    secao.dataset.ativa = '';
+    reservar();
+  }
   aoChegarPerto(secao, () => {
     iniciar();
     if (document.fonts.status !== 'loaded') document.fonts.ready.then(iniciar);

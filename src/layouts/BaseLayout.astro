@@ -16,9 +16,11 @@ interface Props {
   alternates: { lang: Lang; href: string }[];
   title?: string;
   description?: string;
+  /** Página de erro: sem menu, rodapé nem dados para buscadores, porque ela aparece em qualquer endereço. */
+  erro?: boolean;
 }
 
-const { lang, alternates, title, description } = Astro.props;
+const { lang, alternates, title, description, erro = false } = Astro.props;
 const t = useTranslations(lang);
 const pageTitle = title ? `${title} · ${site.nome}` : `${site.nome} · ${t('hero.papel')}`;
 const pageDescription = description ?? t('meta.descricao');
@@ -54,8 +56,8 @@ const pessoa = !title && {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
-    {!site.lancado && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="canonical" href={endereco} />
+    {(erro || !site.lancado) && <meta name="robots" content="noindex, nofollow" />}
+    {!erro && <link rel="canonical" href={endereco} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.nome} />
     <meta property="og:title" content={pageTitle} />
@@ -80,11 +82,11 @@ const pessoa = !title && {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {
-      alternates.map((alt) => (
+      !erro && alternates.map((alt) => (
         <link rel="alternate" hreflang={languages[alt.lang].htmlLang} href={new URL(alt.href, Astro.site)} />
       ))
     }
-    <link rel="alternate" hreflang="x-default" href={new URL(alternates.find((a) => a.lang === 'pt')!.href, Astro.site)} />
+    {!erro && <link rel="alternate" hreflang="x-default" href={new URL(alternates.find((a) => a.lang === 'pt')!.href, Astro.site)} />}
     <meta name="generator" content={Astro.generator} />
   </head>
   <body class="min-h-dvh">
@@ -94,12 +96,12 @@ const pessoa = !title && {
     >
       {t('pular')}
     </a>
-    <Header lang={lang} alternates={alternates} />
-    <LanguageSuggestion lang={lang} alternates={alternates} />
+    <Header lang={lang} alternates={alternates} semMenu={erro} />
+    {!erro && <LanguageSuggestion lang={lang} alternates={alternates} />}
     <main id="conteudo">
       <slot />
     </main>
-    <Footer lang={lang} />
+    {!erro && <Footer lang={lang} />}
     {/* Conta as visitas, sem cookies. Os números ficam no painel da Vercel, em Analytics. */}
     <Analytics />
     <script>
