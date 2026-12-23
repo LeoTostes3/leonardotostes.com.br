@@ -46,6 +46,7 @@ Se faltar um campo obrigatório, o build falha e mostra o arquivo com problema.
 Todo arquivo tem o campo obrigatório `confidencial`. Com `confidencial: true`, o item é ignorado no build e nunca vai para o site.
 
 Os dados de contato ficam em [`src/config/site.ts`](src/config/site.ts).
+O formulário de e-mail é entregue pelo [Web3Forms](https://web3forms.com): sem a chave nesse arquivo, ele só aparece no `npm run dev`.
 
 ## Licença
 
