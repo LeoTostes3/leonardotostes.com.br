@@ -7,9 +7,11 @@ import { localizedPath, useTranslations } from '../i18n/utils';
 interface Props {
   lang: Lang;
   alternates: { lang: Lang; href: string }[];
+  /** Na página de erro, o topo mostra só o nome e o idioma. */
+  semMenu?: boolean;
 }
 
-const { lang, alternates } = Astro.props;
+const { lang, alternates, semMenu } = Astro.props;
 const t = useTranslations(lang);
 const home = localizedPath(lang);
 
@@ -27,55 +29,61 @@ const links = [
     <a href={home} class="logo mr-auto font-serif text-xl leading-none whitespace-nowrap min-[23.4375rem]:text-2xl md:mr-0">
       {site.nome}<span aria-hidden="true" class="cursor"></span>
     </a>
-    <nav aria-label="Menu" class="relative hidden md:block" data-menu>
-      <ul class="flex gap-6 text-sm text-suave">
+    {!semMenu && (
+      <nav aria-label={t('menu.rotulo')} class="relative hidden md:block" data-menu>
+        <ul class="flex gap-4 text-sm whitespace-nowrap text-suave lg:gap-6">
+          {
+            links.map((link) => (
+              <li>
+                <a
+                  href={`${home}#${link.id}`}
+                  data-secao={link.id}
+                  class="item-menu block py-2 transition-colors duration-300 hover:text-texto focus-visible:text-texto"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <span
+          aria-hidden="true"
+          data-linha-menu
+          class="linha-menu pointer-events-none absolute bottom-0.5 left-0 h-px w-0 rounded-full bg-destaque opacity-0 transition-opacity duration-300"
+        ></span>
+      </nav>
+    )}
+    <LanguageSelector lang={lang} alternates={alternates} />
+    {!semMenu && (
+      <button
+        type="button"
+        class="botao-menu md:hidden"
+        aria-expanded="false"
+        aria-controls="menu-celular"
+        aria-label={t('menu.abrir')}
+        data-fechar={t('menu.fechar')}
+        data-botao-menu
+      >
+        <span aria-hidden="true"></span>
+      </button>
+    )}
+  </div>
+  {/* Menu do celular: ocupa a tela abaixo do topo, com os links embaixo, perto do polegar. */}
+  {!semMenu && (
+    <nav id="menu-celular" aria-label={t('menu.rotulo')} class="menu-celular md:hidden">
+      <ul>
         {
           links.map((link) => (
             <li>
-              <a
-                href={`${home}#${link.id}`}
-                data-secao={link.id}
-                class="item-menu block py-2 transition-colors duration-300 hover:text-texto focus-visible:text-texto"
-              >
+              <a href={`${home}#${link.id}`} data-celular={link.id}>
                 {link.label}
               </a>
             </li>
           ))
         }
       </ul>
-      <span
-        aria-hidden="true"
-        data-linha-menu
-        class="linha-menu pointer-events-none absolute bottom-0.5 left-0 h-px w-0 rounded-full bg-destaque opacity-0 transition-opacity duration-300"
-      ></span>
     </nav>
-    <LanguageSelector lang={lang} alternates={alternates} />
-    <button
-      type="button"
-      class="botao-menu md:hidden"
-      aria-expanded="false"
-      aria-controls="menu-celular"
-      aria-label={t('menu.abrir')}
-      data-fechar={t('menu.fechar')}
-      data-botao-menu
-    >
-      <span aria-hidden="true"></span>
-    </button>
-  </div>
-  {/* Menu do celular: ocupa a tela abaixo do topo, com os links embaixo, perto do polegar. */}
-  <nav id="menu-celular" aria-label="Menu" class="menu-celular md:hidden">
-    <ul>
-      {
-        links.map((link) => (
-          <li>
-            <a href={`${home}#${link.id}`} data-celular={link.id}>
-              {link.label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
+  )}
 </header>
 
 <style>
@@ -337,36 +345,41 @@ const links = [
 
 <script>
   // Menu do celular: abre abaixo do topo, que continua à mostra com o idioma e o botão de fechar.
-  const topo = document.querySelector<HTMLElement>('[data-topo]')!;
-  const botao = topo.querySelector<HTMLButtonElement>('[data-botao-menu]')!;
-  const links = topo.querySelectorAll<HTMLAnchorElement>('[data-celular]');
-  const rotulos = { abrir: botao.getAttribute('aria-label')!, fechar: botao.dataset.fechar! };
+  function ligarMenuCelular(topo: HTMLElement, botao: HTMLButtonElement) {
+    const links = topo.querySelectorAll<HTMLAnchorElement>('[data-celular]');
+    const rotulos = { abrir: botao.getAttribute('aria-label')!, fechar: botao.dataset.fechar! };
 
-  function alternar(abrir: boolean) {
-    topo.toggleAttribute('data-aberto', abrir);
-    botao.setAttribute('aria-expanded', String(abrir));
-    botao.setAttribute('aria-label', abrir ? rotulos.fechar : rotulos.abrir);
-    // Fora do topo, nada recebe foco nem toque enquanto o menu está aberto.
-    [...document.body.children].forEach((filho) => {
-      if (filho instanceof HTMLElement && filho !== topo) filho.inert = abrir;
+    function alternar(abrir: boolean) {
+      topo.toggleAttribute('data-aberto', abrir);
+      botao.setAttribute('aria-expanded', String(abrir));
+      botao.setAttribute('aria-label', abrir ? rotulos.fechar : rotulos.abrir);
+      // Fora do topo, nada recebe foco nem toque enquanto o menu está aberto.
+      [...document.body.children].forEach((filho) => {
+        if (filho instanceof HTMLElement && filho !== topo) filho.inert = abrir;
+      });
+      if (!abrir) return;
+      topo.style.setProperty('--altura-topo', `${topo.offsetHeight}px`);
+      // A seção atual é a que o menu do computador já marcou durante a rolagem.
+      const atual = topo.querySelector<HTMLElement>('[data-secao][aria-current]')?.dataset.secao;
+      links.forEach((link) =>
+        link.dataset.celular === atual ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'),
+      );
+    }
+
+    botao.addEventListener('click', () => alternar(!topo.hasAttribute('data-aberto')));
+    links.forEach((link) => link.addEventListener('click', () => alternar(false)));
+    topo.querySelector('.logo')?.addEventListener('click', () => alternar(false));
+    addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Escape' || !topo.hasAttribute('data-aberto')) return;
+      alternar(false);
+      botao.focus();
     });
-    if (!abrir) return;
-    topo.style.setProperty('--altura-topo', `${topo.offsetHeight}px`);
-    // A seção atual é a que o menu do computador já marcou durante a rolagem.
-    const atual = topo.querySelector<HTMLElement>('[data-secao][aria-current]')?.dataset.secao;
-    links.forEach((link) =>
-      link.dataset.celular === atual ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'),
-    );
+    // Tela girada ou janela aumentada: o menu do computador assume.
+    matchMedia('(min-width: 48rem)').addEventListener('change', () => alternar(false));
   }
 
-  botao.addEventListener('click', () => alternar(!topo.hasAttribute('data-aberto')));
-  links.forEach((link) => link.addEventListener('click', () => alternar(false)));
-  topo.querySelector('.logo')?.addEventListener('click', () => alternar(false));
-  addEventListener('keydown', (evento) => {
-    if (evento.key !== 'Escape' || !topo.hasAttribute('data-aberto')) return;
-    alternar(false);
-    botao.focus();
-  });
-  // Tela girada ou janela aumentada: o menu do computador assume.
-  matchMedia('(min-width: 48rem)').addEventListener('change', () => alternar(false));
+  const topo = document.querySelector<HTMLElement>('[data-topo]');
+  const botao = topo?.querySelector<HTMLButtonElement>('[data-botao-menu]');
+  // A página de erro não tem menu.
+  if (topo && botao) ligarMenuCelular(topo, botao);
 </script>

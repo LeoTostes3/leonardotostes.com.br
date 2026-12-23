@@ -242,6 +242,13 @@ const temEmail = Boolean(formulario) || import.meta.env.DEV;
     color: var(--color-destaque);
   }
 
+  /* Celulares muito estreitos: os três canais cabem na mesma linha. */
+  @media (max-width: 22rem) {
+    .canais :is(a, button) {
+      font-size: 1.5rem;
+    }
+  }
+
   .canais svg {
     width: 0.42em;
     height: 0.42em;

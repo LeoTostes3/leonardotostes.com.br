@@ -25,7 +25,7 @@ const CHAVE_ENTRADA = 'hero-entrada-vista';
 const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes, uLuz;
-uniform float uRevela;
+uniform float uRevela, uBrilho;
 uniform sampler2D uTex;
 out vec4 o;
 const vec3 VERDE = vec3(.37, .92, .83);
@@ -53,12 +53,18 @@ void main(){
   float spec = pow(max(dot(reflect(-L, n), vec3(0, 0, 1)), 0.), 36.) * (.06 + smoothstep(.998, .9, n.z) * .9);
   vec3 col = vec3(alb) * (.16 + dif * att * 2.6) + spec * att;
   col *= 1. - a.r * .35;
-  // O verde-água acende no fundo dos sulcos, perto da luz.
-  col += VERDE * a.b * (.012 + .9 * att * att * att);
+  // O verde-água acende no fundo dos sulcos, perto da luz; longe dela sobra só o brilho mínimo.
+  col += VERDE * a.b * (uBrilho + .9 * att * att * att);
   col *= 1. - .45 * length((tela - .5) * vec2(1., .8));
   // Apagada, a pedra fica da cor do fundo do site (#0a0b0d), sem emenda com a seção seguinte.
   o = vec4(mix(vec3(10., 11., 13.) / 255., col, uRevela), 1.);
 }`;
+
+/**
+ * Brilho mínimo do nome, longe da luz. No celular ele é maior: as letras são pequenas, não há mouse para
+ * iluminar, e sem isso o nome quase some quando a luz se afasta.
+ */
+const brilhoMinimo = (largura: number) => (largura < 768 ? 0.22 : 0.012);
 
 const suave = (x: number) => x * x * (3 - 2 * x);
 const limita = (x: number) => Math.min(1, Math.max(0, x));
@@ -191,7 +197,7 @@ function criarPedra(canvas: HTMLCanvasElement, semPressa: boolean, aoFalhar: () 
   gl.flush();
   const paralelo = gl.getExtension('KHR_parallel_shader_compile');
   let perguntarEm = semPressa ? performance.now() + 500 : 0;
-  let u: Record<'uRes' | 'uLuz' | 'uRevela', WebGLUniformLocation | null> | null = null;
+  let u: Record<'uRes' | 'uLuz' | 'uRevela' | 'uBrilho', WebGLUniformLocation | null> | null = null;
   let falhou = false;
   /** Montagem pedida antes de o shader ficar pronto. */
   let pendente: (() => void) | null = null;
@@ -219,7 +225,7 @@ function criarPedra(canvas: HTMLCanvasElement, semPressa: boolean, aoFalhar: () 
     const U = (nome: string) => gl.getUniformLocation(prog, nome);
     novaTextura(gl);
     gl.uniform1i(U('uTex'), 0);
-    u = { uRes: U('uRes'), uLuz: U('uLuz'), uRevela: U('uRevela') };
+    u = { uRes: U('uRes'), uLuz: U('uLuz'), uRevela: U('uRevela'), uBrilho: U('uBrilho') };
     pendente?.();
     pendente = null;
     return true;
@@ -238,6 +244,7 @@ function criarPedra(canvas: HTMLCanvasElement, semPressa: boolean, aoFalhar: () 
       canvas.height = Math.round(altura * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u.uRes, canvas.width, canvas.height);
+      gl.uniform1f(u.uBrilho, brilhoMinimo(largura));
       const origem = canvas.getBoundingClientRect();
       const relevo = document.createElement('canvas');
       relevo.width = canvas.width;
