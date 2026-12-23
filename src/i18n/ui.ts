@@ -3,9 +3,9 @@
  * O conteúdo de carreira e projetos NÃO fica aqui: fica em src/content.
  */
 export const languages = {
-  pt: { nome: 'Português', curto: 'PT', htmlLang: 'pt-BR', intl: 'pt-BR' },
-  en: { nome: 'English', curto: 'EN', htmlLang: 'en', intl: 'en-US' },
-  es: { nome: 'Español', curto: 'ES', htmlLang: 'es', intl: 'es-ES' },
+  pt: { nome: 'Português', curto: 'PT', htmlLang: 'pt-BR', intl: 'pt-BR', og: 'pt_BR' },
+  en: { nome: 'English', curto: 'EN', htmlLang: 'en', intl: 'en-US', og: 'en_US' },
+  es: { nome: 'Español', curto: 'ES', htmlLang: 'es', intl: 'es-ES', og: 'es_ES' },
 } as const;
 
 export type Lang = keyof typeof languages;
@@ -19,7 +19,7 @@ export const routes = {
 
 export const ui = {
   pt: {
-    'meta.descricao': 'Portfólio profissional de Leonardo Tostes: trajetória, projetos e competências em engenharia de software.',
+    'meta.descricao': 'Escrevo código desde 2009 e hoje sou engenheiro de software na DB1 ITÊNEX. Conheça a minha trajetória, os projetos que construí e como falar comigo.',
     'nav.sobre': 'Sobre',
     'nav.trajetoria': 'Trajetória',
     'nav.projetos': 'Projetos',
@@ -69,7 +69,7 @@ export const ui = {
     'menu.fechar': 'Fechar menu',
   },
   en: {
-    'meta.descricao': 'Professional portfolio of Leonardo Tostes: career, projects and software engineering skills.',
+    'meta.descricao': "I've been writing code since 2009 and I'm now a software engineer at DB1 ITÊNEX. See my career, the projects I've built and how to get in touch.",
     'nav.sobre': 'About',
     'nav.trajetoria': 'Career',
     'nav.projetos': 'Projects',
@@ -119,7 +119,7 @@ export const ui = {
     'menu.fechar': 'Close menu',
   },
   es: {
-    'meta.descricao': 'Portafolio profesional de Leonardo Tostes: trayectoria, proyectos y competencias en ingeniería de software.',
+    'meta.descricao': 'Escribo código desde 2009 y hoy soy ingeniero de software en DB1 ITÊNEX. Conoce mi trayectoria, los proyectos que construí y cómo hablar conmigo.',
     'nav.sobre': 'Sobre mí',
     'nav.trajetoria': 'Trayectoria',
     'nav.projetos': 'Proyectos',
