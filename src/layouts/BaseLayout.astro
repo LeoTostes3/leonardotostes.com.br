@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
+import Analytics from '@vercel/analytics/astro';
 import fonteDoNome from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -99,6 +100,8 @@ const pessoa = !title && {
       <slot />
     </main>
     <Footer lang={lang} />
+    {/* Conta as visitas, sem cookies. Os números ficam no painel da Vercel, em Analytics. */}
+    <Analytics />
     <script>
       // Os efeitos mudam a altura da página ao iniciar, e a rolagem até a âncora (/#projetos) se perde.
       // Quando tudo carregou, vai até ela de novo. Ao voltar ou recarregar, o navegador cuida disso.
