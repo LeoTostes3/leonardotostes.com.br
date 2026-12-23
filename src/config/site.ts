@@ -6,11 +6,10 @@ export const site = {
   nome: 'Leonardo Tostes',
 
   /**
-   * Enquanto for `false`, todas as páginas saem com `noindex`,
-   * para o esqueleto e os dados de exemplo não aparecerem no Google.
-   * Mude para `true` no lançamento, junto com o domínio próprio.
+   * Com `true`, o site pode aparecer no Google. Com `false`, todas as páginas saem com `noindex`.
+   * A página de erro (404) nunca aparece nas buscas.
    */
-  lancado: false,
+  lancado: true,
 
   contato: {
     /**
