@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import type { Lang } from '../../i18n/ui';
 import { useTranslations } from '../../i18n/utils';
 
@@ -173,7 +174,15 @@ const periodo = (e: Empresa) => {
   return e.sobre ? `${anos}, ${ler(e.sobre)}` : anos;
 };
 
-const imagem = (p: Projeto) => p.logo && logos[`../../assets/logos/${p.logo[0]}.png`]?.default;
+/** Cada logo em WebP, com até três vezes a largura em que aparece, para telas de alta definição. */
+const imagens = new Map<string, Awaited<ReturnType<typeof getImage>>>();
+for (const { logo } of empresas.flatMap((e) => e.projetos)) {
+  const original = logo && logos[`../../assets/logos/${logo[0]}.png`]?.default;
+  if (!original) continue;
+  const width = Math.min(original.width, Math.round(logo[1] * 16 * 3));
+  imagens.set(logo[0], await getImage({ src: original, width, format: 'webp', quality: 80 }));
+}
+const imagem = (p: Projeto) => p.logo && imagens.get(p.logo[0]);
 
 /** Onde cada projeto brota, em % da largura e em px de altura (computador e celular). */
 const galhos: Record<number, [number, number][]> = {
@@ -221,7 +230,7 @@ const curvaCelular = ([x, y]: [number, number]) => `M50 0V${y - 44}C50 ${y - 14}
                   const img = imagem(p);
                   return (
                   <li style={`--j:${j}; --px:${pontos[j][0]}%; --py:${pontos[j][1]}px; --cx:${noCelular[j][0]}%; --cy:${noCelular[j][1]}px`}>
-                    <h4>{img ? <img src={img.src} width={img.width} height={img.height} alt={ler(p.nome)} style={`--largura:${p.logo![1]}rem`} /> : ler(p.nome)}</h4>
+                    <h4>{img ? <img src={img.src} width={img.attributes.width} height={img.attributes.height} fetchpriority="low" decoding="async" alt={ler(p.nome)} style={`--largura:${p.logo![1]}rem`} /> : ler(p.nome)}</h4>
                     {p.sobre && <p>{ler(p.sobre)}</p>}
                   </li>
                   );
@@ -241,6 +250,7 @@ const curvaCelular = ([x, y]: [number, number]) => `M50 0V${y - 44}C50 ${y - 14}
 
 <script>
   import { iniciarFaixa, type Item } from '../../lib/esteira';
+  import { aoChegarPerto } from '../../lib/perto';
 
   const secao = document.querySelector<HTMLElement>('#projetos')!;
   const janela = secao.querySelector<HTMLElement>('[data-janela]')!;
@@ -258,22 +268,24 @@ const curvaCelular = ([x, y]: [number, number]) => `M50 0V${y - 44}C50 ${y - 14}
     return { item, distancia };
   }
 
-  iniciarFaixa(janela, {
-    velocidade: 430,
-    ritmo: (itens, desloca) => {
-      const { item, distancia } = noMeio(itens, desloca);
-      // No celular a empresa ocupa a tela inteira: quase para no meio, enquanto tudo está visível.
-      const celular = janela.clientWidth < 768;
-      const longe = Math.max(0, distancia - (celular ? 22 : 0)) / (item.el.offsetWidth * 0.42);
-      return (celular ? 0.018 : 0.07) + 0.93 * suave(Math.min(1, longe));
-    },
-    quadro: (itens, desloca, v) => {
-      const { item, distancia } = noMeio(itens, desloca);
-      // Parada entre duas empresas, mostra a mais próxima, para a tela nunca ficar vazia.
-      const mostra = distancia < item.el.offsetWidth * 0.3 || Math.abs(v) < 20;
-      itens.forEach((i) => i.el.toggleAttribute('data-aceso', i === item && mostra));
-    },
-  });
+  aoChegarPerto(janela, () =>
+    iniciarFaixa(janela, {
+      velocidade: 430,
+      ritmo: (itens, desloca) => {
+        const { item, distancia } = noMeio(itens, desloca);
+        // No celular a empresa ocupa a tela inteira: quase para no meio, enquanto tudo está visível.
+        const celular = janela.clientWidth < 768;
+        const longe = Math.max(0, distancia - (celular ? 22 : 0)) / (item.el.offsetWidth * 0.42);
+        return (celular ? 0.018 : 0.07) + 0.93 * suave(Math.min(1, longe));
+      },
+      quadro: (itens, desloca, v) => {
+        const { item, distancia } = noMeio(itens, desloca);
+        // Parada entre duas empresas, mostra a mais próxima, para a tela nunca ficar vazia.
+        const mostra = distancia < item.el.offsetWidth * 0.3 || Math.abs(v) < 20;
+        itens.forEach((i) => i.el.toggleAttribute('data-aceso', i === item && mostra));
+      },
+    }),
+  );
 
   const pausar = secao.querySelector<HTMLButtonElement>('[data-pausar]')!;
   pausar.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;

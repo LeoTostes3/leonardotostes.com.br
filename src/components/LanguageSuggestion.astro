@@ -41,49 +41,30 @@ const outros = alternates.filter((alt) => alt.lang !== lang);
   }
 </div>
 
-<script>
-  const CHAVE_ESCOLHA = 'idioma-escolhido';
-  const CHAVE_FECHADA = 'sugestao-idioma-fechada';
-
-  function ler(chave: string) {
+<script is:inline>
+  // Roda antes de a página ser pintada: se a faixa entrasse depois, empurraria tudo para baixo.
+  // A escolha de idioma pelo link da faixa é salva em LanguageSelector.astro.
+  (() => {
+    const caixa = document.querySelector('[data-sugestao-idioma]');
     try {
-      return localStorage.getItem(chave);
+      if (localStorage.getItem('idioma-escolhido') || localStorage.getItem('sugestao-idioma-fechada')) return;
     } catch {
-      return null;
+      // Navegação privada pode bloquear o localStorage: a sugestão aparece do mesmo jeito.
     }
-  }
-
-  const caixa = document.querySelector<HTMLElement>('[data-sugestao-idioma]');
-
-  if (caixa && !ler(CHAVE_ESCOLHA) && !ler(CHAVE_FECHADA)) {
-    const atual = caixa.dataset.atual;
     const preferido = (navigator.languages ?? [navigator.language])
       .map((codigo) => codigo.toLowerCase().slice(0, 2))
       .find((codigo) => ['pt', 'en', 'es'].includes(codigo));
-
-    if (preferido && preferido !== atual) {
-      const sugestao = caixa.querySelector<HTMLElement>(`[data-sugestao="${preferido}"]`);
-      if (sugestao) {
-        sugestao.hidden = false;
-        caixa.hidden = false;
-
-        caixa.querySelector('[data-fechar-sugestao]')?.addEventListener('click', () => {
-          caixa.hidden = true;
-          try {
-            localStorage.setItem(CHAVE_FECHADA, '1');
-          } catch {
-            // Sem localStorage, a sugestão só some nesta página.
-          }
-        });
-
-        sugestao.querySelector<HTMLAnchorElement>('[data-escolher-idioma]')?.addEventListener('click', (evento) => {
-          try {
-            localStorage.setItem(CHAVE_ESCOLHA, (evento.currentTarget as HTMLAnchorElement).dataset.escolherIdioma ?? '');
-          } catch {
-            // Ignora: a navegação acontece do mesmo jeito.
-          }
-        });
+    const sugestao = caixa.querySelector(`[data-sugestao="${preferido}"]`);
+    if (!sugestao) return;
+    sugestao.hidden = false;
+    caixa.hidden = false;
+    sugestao.querySelector('[data-fechar-sugestao]').addEventListener('click', () => {
+      caixa.hidden = true;
+      try {
+        localStorage.setItem('sugestao-idioma-fechada', '1');
+      } catch {
+        // Sem localStorage, a sugestão só some nesta página.
       }
-    }
-  }
+    });
+  })();
 </script>

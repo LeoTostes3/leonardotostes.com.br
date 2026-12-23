@@ -5,6 +5,8 @@
  * a linha. Cada empresa é um trecho, mais longo quanto mais anos, e a linha sobe um nível quando houve
  * promoção. Depois de "hoje" as letras continuam soltas: o que vem ainda não foi escrito.
  */
+import { aoChegarPerto } from './perto';
+
 const VERDE = '#5eead4';
 const suave = (x: number) => x * x * (3 - 2 * x);
 const limita = (x: number) => Math.min(1, Math.max(0, x));
@@ -64,10 +66,15 @@ export function iniciarLinha(secao: HTMLElement) {
   /** Onde o cursor começa: já dentro da primeira empresa, para a tela não abrir vazia. */
   const partida = () => Math.min(230, trechos[0].w * 0.45);
 
-  const montar = () => {
+  /** A altura da seção é definida já na abertura, para as âncoras da página caírem no lugar certo. */
+  const reservar = () => {
     topo = header?.offsetHeight ?? 0;
     secao.style.setProperty('--topo', `${topo}px`);
     secao.style.setProperty('--percurso', `${innerHeight * 1.9}px`);
+  };
+
+  const montar = () => {
+    reservar();
     W = palco.clientWidth;
     H = palco.clientHeight;
     dpr = Math.min(devicePixelRatio, 2);
@@ -276,14 +283,16 @@ export function iniciarLinha(secao: HTMLElement) {
     cursor = alvo;
     desenhar(performance.now());
   };
-  iniciar();
-  document.fonts.ready.then(iniciar);
-
-  new IntersectionObserver(([e]) => {
-    visivel = e.isIntersecting;
-    medir();
-    if (visivel && !pedido) pedido = requestAnimationFrame(quadro);
-  }).observe(secao);
+  reservar();
+  aoChegarPerto(secao, () => {
+    iniciar();
+    if (document.fonts.status !== 'loaded') document.fonts.ready.then(iniciar);
+    new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting;
+      medir();
+      if (visivel && !pedido) pedido = requestAnimationFrame(quadro);
+    }).observe(secao);
+  });
   addEventListener('scroll', () => visivel && medir(), { passive: true });
   // No celular, a barra do navegador muda só a altura: não precisa refazer tudo.
   let largura = innerWidth;

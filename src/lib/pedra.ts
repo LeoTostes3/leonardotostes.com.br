@@ -143,6 +143,18 @@ export function desenharParagrafo(ctx: CanvasRenderingContext2D, el: HTMLElement
   ctx.restore();
 }
 
+/** Linhas do canvas onde o texto está, com folga e em múltiplos de `passo`: ler só elas é bem mais rápido. */
+export function faixaDoTexto(el: HTMLElement, origem: DOMRect, dpr: number, passo: number, altura: number) {
+  const { r, tamanho } = medir(el);
+  const de = Math.floor(((r.top - origem.top - tamanho * 0.3) * dpr) / passo) * passo;
+  const ate = Math.ceil((r.bottom - origem.top + tamanho * 0.3) * dpr);
+  const y = Math.min(altura - 1, Math.max(0, de));
+  return { y, h: Math.max(1, Math.min(altura, ate) - y) };
+}
+
+/** Com a entrada rodando, a pedra só aparece no fim dela: é preparada depois que a página abriu, em ms. */
+const PREPARAR_PEDRA = 1200;
+
 /** Cria a textura do relevo do nome. */
 function novaTextura(gl: WebGL2RenderingContext) {
   const tex = gl.createTexture();
@@ -157,36 +169,70 @@ function novaTextura(gl: WebGL2RenderingContext) {
   return tex;
 }
 
-/** A pedra: um shader de tela cheia que ilumina o relevo do nome. */
-function criarPedra(canvas: HTMLCanvasElement) {
+/**
+ * A pedra: um shader de tela cheia que ilumina o relevo do nome.
+ * O shader é compilado em segundo plano. Qualquer pergunta à placa de vídeo nessa hora espera a
+ * compilação e trava a página, o que no celular custa caro: com `semPressa`, só pergunta depois de um
+ * tempo e de vez em quando. `aoFalhar` é chamada se a placa recusar o shader.
+ */
+function criarPedra(canvas: HTMLCanvasElement, semPressa: boolean, aoFalhar: () => void) {
   const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false });
   if (!gl) return null;
   const compilar = (tipo: number, fonte: string) => {
     const s = gl.createShader(tipo)!;
     gl.shaderSource(s, fonte);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
     return s;
   };
   const prog = gl.createProgram()!;
   gl.attachShader(prog, compilar(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }'));
   gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'programa');
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = (nome: string) => gl.getUniformLocation(prog, nome);
-  novaTextura(gl);
-  gl.uniform1i(U('uTex'), 0);
-  const u = { uRes: U('uRes'), uLuz: U('uLuz'), uRevela: U('uRevela') };
+  gl.flush();
+  const paralelo = gl.getExtension('KHR_parallel_shader_compile');
+  let perguntarEm = semPressa ? performance.now() + 500 : 0;
+  let u: Record<'uRes' | 'uLuz' | 'uRevela', WebGLUniformLocation | null> | null = null;
+  let falhou = false;
+  /** Montagem pedida antes de o shader ficar pronto. */
+  let pendente: (() => void) | null = null;
+  let ultimoRevela = -1;
+
+  /** Termina a preparação quando o shader fica pronto. Devolve se a pedra já pode ser desenhada. */
+  const pronta = () => {
+    if (u) return true;
+    if (falhou || performance.now() < perguntarEm || gl.isContextLost()) return false;
+    if (paralelo && !gl.getProgramParameter(prog, paralelo.COMPLETION_STATUS_KHR)) {
+      if (semPressa) perguntarEm = performance.now() + 120;
+      return false;
+    }
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      falhou = true;
+      aoFalhar();
+      return false;
+    }
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = (nome: string) => gl.getUniformLocation(prog, nome);
+    novaTextura(gl);
+    gl.uniform1i(U('uTex'), 0);
+    u = { uRes: U('uRes'), uLuz: U('uLuz'), uRevela: U('uRevela') };
+    pendente?.();
+    pendente = null;
+    return true;
+  };
 
   return {
     /** Recria o relevo do nome (ao iniciar e quando o tamanho da tela muda). */
     montar(nome: HTMLElement, largura: number, altura: number) {
+      if (!u) {
+        pendente = () => this.montar(nome, largura, altura);
+        return;
+      }
+      ultimoRevela = -1;
       const dpr = Math.min(devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(largura * dpr);
       canvas.height = Math.round(altura * dpr);
@@ -206,14 +252,20 @@ function criarPedra(canvas: HTMLCanvasElement) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, relevo);
     },
-    /** Desenha um quadro com a luz em `luz` (0 a 1, a partir do canto de cima à esquerda). */
+    /**
+     * Desenha um quadro com a luz em `luz` (0 a 1, a partir do canto de cima à esquerda).
+     * Devolve `false` enquanto a pedra ainda está sendo preparada.
+     */
     quadro(luz: Ponto, revela: number, r: Rolagem = SEM_ROLAGEM) {
+      if (!pronta() || !u) return false;
+      const valor = revela * (1 - r.apaga);
+      // Apagada, a pedra é só a cor do fundo: basta desenhar uma vez.
+      if (valor === 0 && ultimoRevela === 0) return true;
+      ultimoRevela = valor;
       gl.uniform2f(u.uLuz, luz.x, 1 - luz.y);
-      gl.uniform1f(u.uRevela, revela * (1 - r.apaga));
+      gl.uniform1f(u.uRevela, valor);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-    },
-    destruir() {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return true;
     },
   };
 }
@@ -247,10 +299,12 @@ function criarParticulas(canvas: HTMLCanvasElement) {
       molde.width = W;
       molde.height = H;
       const m = molde.getContext('2d', { willReadFrequently: true })!;
-      desenharTexto(m, nome, canvas.getBoundingClientRect(), dpr);
-      const dados = m.getImageData(0, 0, W, H).data;
+      const origem = canvas.getBoundingClientRect();
+      desenharTexto(m, nome, origem, dpr);
       // Passo inteiro em pixels do canvas: com zoom de tela fracionário, um passo quebrado lê pixels errados.
       const passo = Math.max(3, Math.round(Math.max(3, Math.round(medir(nome).tamanho / 36)) * dpr));
+      const faixa = faixaDoTexto(nome, origem, dpr, passo, H);
+      const dados = m.getImageData(0, faixa.y, W, faixa.h).data;
       lado = Math.round(passo * 1.3);
       atlas = document.createElement('canvas');
       atlas.width = lado * GLIFOS.length;
@@ -266,12 +320,12 @@ function criarParticulas(canvas: HTMLCanvasElement) {
         a.fillText(g, i * lado + lado / 2, lado * 1.5);
       });
       ps = [];
-      for (let y = 0; y < H; y += passo)
+      for (let y = 0; y < faixa.h; y += passo)
         for (let x = 0; x < W; x += passo)
           if (dados[(y * W + x) * 4 + 3] > 110)
             ps.push({
               tx: x,
-              ty: y,
+              ty: faixa.y + y,
               x: Math.random() * W,
               y: -Math.random() * H * 0.5,
               vx: 0,
@@ -334,20 +388,15 @@ export function iniciarHeroPedra(secao: HTMLElement, parallax?: { ler: () => Rol
   const nome = secao.querySelector<HTMLElement>('[data-hero-nome]');
   if (!telaPedra || !telaCodigo || !nome) return;
 
-  const pedra = (() => {
-    try {
-      return criarPedra(telaPedra);
-    } catch {
-      return null;
-    }
-  })();
-  if (!pedra) {
-    // Sem WebGL 2: o nome aparece como texto normal e não há parallax.
+  let desligado = false;
+  /** Sem WebGL 2: o nome aparece como texto normal e não há parallax. */
+  const desligar = () => {
+    desligado = true;
     delete secao.dataset.pedra;
     delete secao.dataset.dobra;
-    return;
-  }
-
+    secao.dataset.entrada = 'pronta';
+    telaCodigo.remove();
+  };
   const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // A entrada roda uma vez por visita (sessão do navegador) e nunca com movimento reduzido.
   const comEntrada = !parado && sessionStorage.getItem(CHAVE_ENTRADA) !== '1';
@@ -357,6 +406,16 @@ export function iniciarHeroPedra(secao: HTMLElement, parallax?: { ler: () => Rol
   let entrada = particulas;
   if (!particulas) telaCodigo.remove();
   secao.dataset.entrada = comEntrada ? 'rodando' : 'pronta';
+
+  let pedra: ReturnType<typeof criarPedra> = null;
+  const prepararPedra = () => {
+    pedra = criarPedra(telaPedra, comEntrada, desligar);
+    if (!pedra) desligar();
+  };
+  if (!comEntrada) {
+    prepararPedra();
+    if (desligado) return;
+  }
 
   // Mouse em coordenadas da seção (0 a 1). Sem mouse recente, a luz passeia sozinha.
   const alvo: Ponto = { x: 0.62, y: 0.45 };
@@ -376,25 +435,36 @@ export function iniciarHeroPedra(secao: HTMLElement, parallax?: { ler: () => Rol
 
   const montar = () => {
     const { width, height } = telaPedra.getBoundingClientRect();
-    pedra.montar(nome, width, height);
+    pedra?.montar(nome, width, height);
     entrada?.montar(nome, width, height);
   };
 
   /** Com movimento reduzido: um único quadro, com a luz parada sobre o nome. */
   const desenharParado = () => {
+    if (desligado || !pedra) return;
     const r = telaPedra.getBoundingClientRect();
     const n = nome.getBoundingClientRect();
-    pedra.quadro({ x: (n.left + n.width * 0.3 - r.left) / r.width, y: (n.top - r.top) / r.height }, 1);
+    const pronta = pedra.quadro({ x: (n.left + n.width * 0.3 - r.left) / r.width, y: (n.top - r.top) / r.height }, 1);
+    if (!pronta) requestAnimationFrame(desenharParado);
   };
 
   let inicio = 0;
   let quadroId = 0;
   let visivel = true;
+  /** Quando a pedra ficou pronta. Se atrasar, ela aparece aos poucos em vez de surgir de uma vez. */
+  let prontaEm = comEntrada ? Infinity : -Infinity;
 
   const quadro = (t: number) => {
     quadroId = 0;
+    if (desligado) return;
     if (!inicio) inicio = t;
     const agora = t - inicio;
+    if (!pedra && agora > PREPARAR_PEDRA) {
+      prepararPedra();
+      if (desligado) return;
+      const { width, height } = telaPedra.getBoundingClientRect();
+      pedra!.montar(nome, width, height);
+    }
     const usandoMouse = t - ultimoMouse < 2600;
     if (!usandoMouse) {
       alvo.x = 0.45 + 0.3 * Math.sin(t * 0.00029);
@@ -427,7 +497,7 @@ export function iniciarHeroPedra(secao: HTMLElement, parallax?: { ler: () => Rol
     const r = parallax ? parallax.ler() : SEM_ROLAGEM;
     luz.x += (destino.x - luz.x) * k;
     luz.y += (destino.y - luz.y) * k;
-    pedra.quadro(luz, revela, r);
+    if (pedra?.quadro(luz, revela * suave(limita((t - prontaEm) / 400)), r) && prontaEm === Infinity) prontaEm = t;
     if (visivel && !document.hidden) quadroId = requestAnimationFrame(quadro);
   };
   const tocar = () => {
