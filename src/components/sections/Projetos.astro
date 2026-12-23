@@ -1,35 +1,491 @@
 ---
-/** Lista de projetos. Cada card leva à página do projeto, com o que ele era e qual foi a minha atuação. */
-import Section from '../Section.astro';
+import type { ImageMetadata } from 'astro';
 import type { Lang } from '../../i18n/ui';
-import { localizedPath, splitId, useTranslations } from '../../i18n/utils';
-import { getProjetos } from '../../lib/content';
+import { useTranslations } from '../../i18n/utils';
+
+/**
+ * Projetos: uma esteira que desacelera em cada empresa, de onde brotam os projetos.
+ * A Receita Federal não permite que terceiros usem a marca, e o Ministério não tem logo própria: vão por escrito.
+ */
+const logos = import.meta.glob<{ default: ImageMetadata }>('../../assets/logos/*.png', { eager: true });
 
 const lang = Astro.props.lang as Lang;
 const t = useTranslations(lang);
-const projetos = await getProjetos(lang);
+
+/** Um texto igual nos três idiomas, ou um para cada. */
+type Texto = string | Record<Lang, string>;
+const ler = (x: Texto) => (typeof x === 'string' ? x : x[lang]);
+
+interface Projeto {
+  nome: Texto;
+  /** Arquivo em src/assets/logos e largura em rem. Sem o arquivo, aparece o nome escrito. */
+  logo?: [arquivo: string, largura: number];
+  /** Uma linha dizendo o que era, para quem não conhece o cliente. */
+  sobre?: Texto;
+}
+
+interface Empresa {
+  nome: string;
+  inicio: number;
+  /** Sem ele, é a empresa atual. */
+  fim?: number;
+  /** Quando o trabalho foi o mesmo em todos os clientes, é dito uma vez só, ao lado dos anos. */
+  sobre?: Texto;
+  projetos: Projeto[];
+}
+
+const empresas: Empresa[] = [
+  {
+    nome: 'Marlin',
+    inicio: 2009,
+    fim: 2012,
+    projetos: [
+      {
+        nome: 'Papelex',
+        logo: ['papelex', 9.5],
+        sobre: { pt: 'Venda de papelaria, informática e material de escritório', en: 'Stationery, computer and office supplies retail', es: 'Venta de papelería, informática y material de oficina' },
+      },
+      {
+        nome: 'Supermercado Zona Sul',
+        logo: ['zona-sul', 10],
+        sobre: { pt: 'Rede de supermercados com entrega em casa', en: 'Supermarket chain with home delivery', es: 'Cadena de supermercados con entrega a domicilio' },
+      },
+      {
+        nome: 'APSA',
+        logo: ['apsa', 7.5],
+        sobre: { pt: 'Administração predial e negócios imobiliários', en: 'Property management and real estate', es: 'Administración de edificios y negocios inmobiliarios' },
+      },
+    ],
+  },
+  {
+    nome: 'G&P',
+    inicio: 2012,
+    fim: 2016,
+    projetos: [
+      {
+        nome: 'Infraero',
+        logo: ['infraero', 11],
+        sobre: { pt: 'Sistema que mostra os voos nas telas dos aeroportos', en: 'The system that shows flights on airport screens', es: 'Sistema que muestra los vuelos en las pantallas de los aeropuertos' },
+      },
+      {
+        nome: 'ANAC',
+        logo: ['anac', 5.5],
+        sobre: { pt: 'Sistemas sob medida para a aviação civil', en: 'Custom systems for civil aviation', es: 'Sistemas a medida para la aviación civil' },
+      },
+      {
+        nome: { pt: 'Ministério de Portos e Aeroportos', en: 'Ministry of Ports and Airports', es: 'Ministerio de Puertos y Aeropuertos' },
+        sobre: { pt: 'Integração com os sistemas da aviação civil', en: 'Integration with civil aviation systems', es: 'Integración con los sistemas de la aviación civil' },
+      },
+      {
+        nome: 'Receita Federal',
+        sobre: { pt: 'Integração com os sistemas dos aeroportos', en: 'Integration with airport systems', es: 'Integración con los sistemas de los aeropuertos' },
+      },
+    ],
+  },
+  {
+    nome: 'AMcom',
+    inicio: 2016,
+    fim: 2018,
+    projetos: [
+      {
+        nome: 'Infraero',
+        logo: ['infraero', 11],
+        sobre: { pt: 'Sustentação e novos sistemas para os aeroportos', en: 'Support and new systems for airports', es: 'Soporte y nuevos sistemas para los aeropuertos' },
+      },
+      {
+        nome: 'ANAC',
+        logo: ['anac', 5.5],
+        sobre: { pt: 'Sustentação e novos sistemas para a aviação civil', en: 'Support and new systems for civil aviation', es: 'Soporte y nuevos sistemas para la aviación civil' },
+      },
+      {
+        nome: 'DECEA',
+        logo: ['decea', 4.25],
+        sobre: { pt: 'Avaliação periódica dos controladores de voo', en: 'Periodic assessment of air traffic controllers', es: 'Evaluación periódica de los controladores aéreos' },
+      },
+      {
+        nome: 'Receita Federal',
+        sobre: { pt: 'Integração com os sistemas dos aeroportos', en: 'Integration with airport systems', es: 'Integración con los sistemas de los aeropuertos' },
+      },
+      {
+        nome: { pt: 'Ministério de Portos e Aeroportos', en: 'Ministry of Ports and Airports', es: 'Ministerio de Puertos y Aeropuertos' },
+        sobre: { pt: 'Integração com os sistemas da aviação civil', en: 'Integration with civil aviation systems', es: 'Integración con los sistemas de la aviación civil' },
+      },
+    ],
+  },
+  {
+    nome: 'Tiplan',
+    inicio: 2018,
+    fim: 2024,
+    sobre: { pt: 'gestão de tributos municipais', en: 'municipal tax management', es: 'gestión de tributos municipales' },
+    projetos: [
+      {
+        nome: { pt: 'Prefeitura de Niterói', en: 'Niterói City Hall', es: 'Municipio de Niterói' },
+        logo: ['niteroi', 8],
+      },
+      {
+        nome: { pt: 'Prefeitura de Angra dos Reis', en: 'Angra dos Reis City Hall', es: 'Municipio de Angra dos Reis' },
+        logo: ['angra', 8],
+      },
+      {
+        nome: { pt: 'Prefeitura de Itaguaí', en: 'Itaguaí City Hall', es: 'Municipio de Itaguaí' },
+        logo: ['itaguai', 8.75],
+      },
+      { nome: { pt: 'Prefeitura de Macaé', en: 'Macaé City Hall', es: 'Municipio de Macaé' }, logo: ['macae', 8.75] },
+      {
+        nome: { pt: 'Prefeitura de Rio das Ostras', en: 'Rio das Ostras City Hall', es: 'Municipio de Rio das Ostras' },
+        logo: ['rio-das-ostras', 7],
+      },
+      {
+        nome: { pt: 'Prefeitura de Americana, São Paulo', en: 'Americana City Hall, São Paulo', es: 'Municipio de Americana, São Paulo' },
+        logo: ['americana', 9.5],
+      },
+    ],
+  },
+  {
+    nome: 'DB1 ITÊNEX',
+    inicio: 2024,
+    projetos: [
+      {
+        nome: 'SENAC',
+        logo: ['senac', 6.5],
+        sobre: { pt: 'Desenvolvimento em uma equipe grande, dentro do cliente', en: 'Development in a large team, embedded with the client', es: 'Desarrollo en un equipo grande, dentro del cliente' },
+      },
+      {
+        nome: 'XP Investimentos',
+        logo: ['xp', 4],
+        sobre: { pt: 'Meu primeiro projeto no setor financeiro', en: 'My first project in the financial sector', es: 'Mi primer proyecto en el sector financiero' },
+      },
+      {
+        nome: { pt: 'Fábrica Interna', en: 'In-house Projects', es: 'Proyectos Internos' },
+        sobre: { pt: 'Sistemas da própria DB1, em Java', en: "DB1's own systems, in Java", es: 'Sistemas de la propia DB1, en Java' },
+      },
+      {
+        nome: 'Insper',
+        logo: ['insper', 7.5],
+        sobre: { pt: 'Autenticação com Keycloak, como referência técnica do time', en: "Authentication with Keycloak, as the team's technical reference", es: 'Autenticación con Keycloak, como referente técnico del equipo' },
+      },
+    ],
+  },
+];
+
+const periodo = (e: Empresa) => {
+  const anos = e.fim ? `${e.inicio} ${lang === 'en' ? 'to' : 'a'} ${e.fim}` : `${e.inicio} ${t('projetos.ateHoje')}`;
+  return e.sobre ? `${anos}, ${ler(e.sobre)}` : anos;
+};
+
+const imagem = (p: Projeto) => p.logo && logos[`../../assets/logos/${p.logo[0]}.png`]?.default;
+
+/** Onde cada projeto brota, em % da largura e em px de altura (computador e celular). */
+const galhos: Record<number, [number, number][]> = {
+  2: [[29, 150], [71, 210]],
+  3: [[17, 170], [50, 230], [83, 140]],
+  4: [[12, 150], [37, 205], [63, 205], [88, 150]],
+  5: [[9, 130], [29.5, 205], [50, 150], [70.5, 205], [91, 130]],
+  6: [[8, 130], [25, 215], [41, 165], [59, 165], [75, 215], [92, 130]],
+};
+const galhosCelular = (e: Empresa): [number, number][] =>
+  e.projetos.map((_, j) => [j % 2 ? 76 : 24, e.sobre ? [60, 115, 200, 255, 340, 395][j] : [60, 145, 235, 320, 430][j]]);
+const curva = ([x, y]: [number, number]) => `M50 0C50 ${y * 0.55} ${x} ${y * 0.35} ${x} ${y}`;
+/** No celular o tronco desce reto pelo meio e só abre perto do projeto, para não cruzar os nomes. */
+const curvaCelular = ([x, y]: [number, number]) => `M50 0V${y - 44}C50 ${y - 14} ${x} ${y - 34} ${x} ${y}`;
 ---
 
-<Section id="projetos" titulo={t('nav.projetos')}>
-  <ul class="grid gap-6 md:grid-cols-2">
-    {
-      projetos.map((projeto) => (
-        <li>
-          <a
-            href={localizedPath(lang, 'projetos', splitId(projeto.id).slug)}
-            class="group block h-full rounded-lg border border-borda bg-superficie p-6 transition-colors hover:border-destaque"
-          >
-            <p class="font-mono text-xs text-suave">
-              {projeto.data.empresa} · {projeto.data.papel}
-            </p>
-            <h3 class="mt-2 text-xl font-medium">{projeto.data.titulo}</h3>
-            <p class="mt-2 text-suave">{projeto.data.resumo}</p>
-            <span class="mt-4 inline-block text-sm text-destaque">
-              {t('projetos.verMais')} <span aria-hidden="true">→</span>
-            </span>
-          </a>
-        </li>
-      ))
+<section id="projetos" aria-labelledby="projetos-titulo" class="scroll-mt-16 border-t border-borda">
+  <div class="mx-auto max-w-6xl px-6 pt-16 md:pt-20">
+    <h2 id="projetos-titulo" class="font-mono text-[0.7rem] tracking-[0.18em] text-destaque uppercase sm:text-xs sm:tracking-[0.32em]">
+      {t('nav.projetos')}
+    </h2>
+    <p class="mt-3 font-serif text-[1.875rem] leading-[1.1] text-balance md:text-5xl">{t('projetos.frase')}</p>
+  </div>
+
+  <div class="janela" data-janela>
+    <ul class="faixa" data-faixa>
+      {empresas.map((e) => {
+        const pontos = galhos[e.projetos.length];
+        const noCelular = galhosCelular(e);
+        return (
+          <li class:list={['arvore', e.projetos.length > 3 && 'cheia']}>
+            <div class="empresa">
+              <h3>{e.nome}</h3>
+              <p>{periodo(e)}</p>
+            </div>
+            <div class="copa">
+              <svg class="so-computador" viewBox="0 0 100 320" preserveAspectRatio="none" aria-hidden="true">
+                {pontos.map((p, j) => <path d={curva(p)} style={`--j:${j}`} />)}
+              </svg>
+              <svg class="so-celular" viewBox="0 0 100 445" preserveAspectRatio="none" aria-hidden="true">
+                {noCelular.map((p, j) => <path d={curvaCelular(p)} style={`--j:${j}`} />)}
+              </svg>
+              <ul>
+                {e.projetos.map((p, j) => {
+                  const img = imagem(p);
+                  return (
+                  <li style={`--j:${j}; --px:${pontos[j][0]}%; --py:${pontos[j][1]}px; --cx:${noCelular[j][0]}%; --cy:${noCelular[j][1]}px`}>
+                    <h4>{img ? <img src={img.src} width={img.width} height={img.height} alt={ler(p.nome)} style={`--largura:${p.logo![1]}rem`} /> : ler(p.nome)}</h4>
+                    {p.sobre && <p>{ler(p.sobre)}</p>}
+                  </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+
+  <div class="mx-auto flex max-w-6xl px-6 pb-16">
+    <button type="button" data-pausar data-continuar={t('projetos.continuar')} class="rounded-full border border-borda px-4 py-2 text-sm text-suave hover:text-texto">{t('projetos.pausar')}</button>
+  </div>
+</section>
+
+<script>
+  import { iniciarFaixa, type Item } from '../../lib/esteira';
+
+  const secao = document.querySelector<HTMLElement>('#projetos')!;
+  const janela = secao.querySelector<HTMLElement>('[data-janela]')!;
+  const suave = (x: number) => x * x * (3 - 2 * x);
+
+  /** A empresa mais perto do meio da tela e a que distância ela está. */
+  function noMeio(itens: Item[], desloca: number) {
+    const meio = desloca + janela.clientWidth / 2;
+    let item = itens[0];
+    let distancia = Infinity;
+    for (const i of itens) {
+      const d = Math.abs(i.centro - meio);
+      if (d < distancia) [distancia, item] = [d, i];
     }
-  </ul>
-</Section>
+    return { item, distancia };
+  }
+
+  iniciarFaixa(janela, {
+    velocidade: 430,
+    ritmo: (itens, desloca) => {
+      const { item, distancia } = noMeio(itens, desloca);
+      // No celular a empresa ocupa a tela inteira: quase para no meio, enquanto tudo está visível.
+      const celular = janela.clientWidth < 768;
+      const longe = Math.max(0, distancia - (celular ? 22 : 0)) / (item.el.offsetWidth * 0.42);
+      return (celular ? 0.018 : 0.07) + 0.93 * suave(Math.min(1, longe));
+    },
+    quadro: (itens, desloca, v) => {
+      const { item, distancia } = noMeio(itens, desloca);
+      // Parada entre duas empresas, mostra a mais próxima, para a tela nunca ficar vazia.
+      const mostra = distancia < item.el.offsetWidth * 0.3 || Math.abs(v) < 20;
+      itens.forEach((i) => i.el.toggleAttribute('data-aceso', i === item && mostra));
+    },
+  });
+
+  const pausar = secao.querySelector<HTMLButtonElement>('[data-pausar]')!;
+  pausar.hidden = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rotulo = pausar.textContent;
+  pausar.addEventListener('click', () => {
+    pausar.textContent = secao.toggleAttribute('data-pausada') ? pausar.dataset.continuar! : rotulo;
+  });
+</script>
+
+<style>
+  .janela {
+    position: relative;
+    overflow: hidden;
+    margin-top: 1rem;
+    padding-block: 2.5rem 1rem;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .janela:active {
+    cursor: grabbing;
+  }
+
+  .faixa {
+    position: relative;
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .empresa p {
+    margin-top: 1.1rem;
+    font-size: 0.9375rem;
+    color: #a9afb9;
+  }
+
+  .arvore {
+    flex: none;
+    width: 46rem;
+    text-align: center;
+  }
+
+  h3 {
+    font-family: var(--font-serif);
+    font-size: 9.5rem;
+    line-height: 0.95;
+    white-space: nowrap;
+    color: #2f353e;
+    transform: scale(0.62);
+    transform-origin: 50% 80%;
+    transition:
+      transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+      color 0.8s;
+  }
+
+  .empresa p {
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .copa {
+    position: relative;
+    height: 23rem;
+    margin: 1rem -8rem 0;
+  }
+
+  .copa svg {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 320px;
+    overflow: visible;
+  }
+
+  .copa path {
+    fill: none;
+    stroke: var(--color-destaque);
+    stroke-width: 2;
+    stroke-dasharray: 640;
+    stroke-dashoffset: 640;
+    vector-effect: non-scaling-stroke;
+    transition: stroke-dashoffset 0.45s ease-in;
+  }
+
+  .copa li {
+    position: absolute;
+    top: var(--py);
+    left: var(--px);
+    width: 15rem;
+    margin-left: -7.5rem;
+    padding-top: 1.1rem;
+    text-wrap: balance;
+    opacity: 0;
+    transform: translateY(-14px);
+    transition:
+      opacity 0.3s,
+      transform 0.3s;
+  }
+
+  h4 {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1.05;
+  }
+
+  /* Sem eventos na imagem: arrastar a esteira não pode virar "arrastar a figura". */
+  h4 img {
+    width: var(--largura);
+    height: auto;
+    margin: 0.35rem auto 0.85rem;
+    pointer-events: none;
+  }
+
+  /* Quatro ou cinco projetos: colunas mais estreitas e nomes menores, para nada se encostar. */
+  .cheia .copa li {
+    width: 12rem;
+    margin-left: -6rem;
+  }
+
+  .cheia h4 {
+    font-size: 1.75rem;
+  }
+
+  .copa li p {
+    margin-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: #a9afb9;
+  }
+
+  .copa li::before {
+    position: absolute;
+    top: -6px;
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-destaque);
+    content: '';
+  }
+
+  .arvore[data-aceso] h3 {
+    color: var(--color-texto);
+    transform: none;
+  }
+
+  .arvore[data-aceso] .empresa p {
+    opacity: 1;
+  }
+
+  .arvore[data-aceso] path {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0, 0.2, 1) calc(0.15s + var(--j) * 0.12s);
+  }
+
+  .arvore[data-aceso] .copa li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.5s calc(0.75s + var(--j) * 0.12s),
+      transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.75s + var(--j) * 0.12s);
+  }
+
+  .so-celular {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    .arvore {
+      width: 88vw;
+    }
+
+    h3 {
+      font-size: 4.25rem;
+    }
+
+    .copa {
+      height: 35.5rem;
+      margin-inline: 0;
+    }
+
+    .arvore .copa li {
+      top: var(--cy);
+      left: var(--cx);
+      width: 9.5rem;
+      margin-left: -4.75rem;
+    }
+
+    .arvore h4 {
+      font-size: 1.35rem;
+    }
+
+    h4 img {
+      width: calc(var(--largura) * 0.76);
+      margin-bottom: 0.6rem;
+    }
+
+    .copa li p {
+      margin-top: 0.3rem;
+      font-size: 0.875rem;
+      line-height: 1.3;
+    }
+
+    .so-computador {
+      display: none;
+    }
+
+    .copa .so-celular {
+      display: block;
+      height: 445px;
+    }
+  }
+</style>

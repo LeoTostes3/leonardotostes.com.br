@@ -1,8 +1,51 @@
 {
-  "titulo": "Stack and skills",
-  "categorias": [
-    { "nome": "Back end (example)", "itens": [".NET", "C#", "SQL Server"] },
-    { "nome": "Front end (example)", "itens": ["Angular", "TypeScript"] },
-    { "nome": "Leadership (example)", "itens": ["Mentoring", "Architecture"] }
-  ]
+  "frase": "What I can do and the way I do it.",
+  "ia": {
+    "nome": "AI First",
+    "texto": "All my work starts with autonomous agents.",
+    "itens": ["Claude Code"]
+  },
+  "areas": [
+    {
+      "nome": "Back end",
+      "itens": ["C#", "VB.NET", "Java", ".NET"]
+    },
+    {
+      "nome": "Front end",
+      "itens": ["JavaScript", "TypeScript", "Angular", "Vue.js"]
+    },
+    {
+      "nome": "Mobile",
+      "itens": ["React Native", "Flutter", "Kotlin", "Android"]
+    },
+    {
+      "nome": "Databases and BI",
+      "itens": ["SQL Server", "MySQL", "MongoDB", "DynamoDB", "Power BI"]
+    },
+    {
+      "nome": "Messaging and access",
+      "itens": ["Kafka", "RabbitMQ", "Keycloak"]
+    },
+    {
+      "nome": "Cloud and delivery",
+      "itens": ["AWS", "Azure", "Docker", "Kubernetes", "Git"]
+    }
+  ],
+  "praticas": { "nome": "Practices", "texto": "REST APIs, CI/CD, DDD, TDD, Clean Code and SOLID" },
+  "soft": [
+    { "nome": "Problem solving", "texto": "I solve it or know who to ask." },
+    { "nome": "Assertive communication", "texto": "I make sure the other person understood." },
+    { "nome": "Emotional intelligence", "texto": "I stay calm under pressure." },
+    { "nome": "Negotiation", "texto": "I balance different interests." },
+    { "nome": "Proactivity", "texto": "I anticipate needs." },
+    { "nome": "Antifragility", "texto": "I grow through mistakes and uncertainty." },
+    { "nome": "Teamwork", "texto": "I share ideas and cooperate." }
+  ],
+  "formacao": {
+    "titulo": "Education",
+    "cursos": [
+      { "nome": "Mobile Development", "texto": "Postgraduate degree, Instituto Infnet, 2022" },
+      { "nome": "Information Systems", "texto": "Undergraduate degree, Universidade Estácio de Sá, 2012" }
+    ]
+  }
 }

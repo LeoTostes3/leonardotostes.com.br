@@ -9,7 +9,7 @@ fim: "2022-08"
 tecnologias: [".NET", "Angular", "Azure"]
 desafio: "What pain or need the project addressed. Sample text."
 ordem: 1
-confidencial: false
+confidencial: true
 ---
 
 This is where the text about **what I did** on the project goes: my work, the decisions I made,
