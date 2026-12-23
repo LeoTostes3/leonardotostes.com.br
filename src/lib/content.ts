@@ -21,8 +21,8 @@ export async function getProjetos(lang: Lang) {
   return projetos.sort((a, b) => a.data.ordem - b.data.ordem || b.data.inicio.localeCompare(a.data.inicio));
 }
 
-/** Uma seção de texto corrido ("sobre", "lideranca"). Devolve undefined se for confidencial ou não existir. */
-export async function getSecao(lang: Lang, nome: 'sobre' | 'lideranca') {
+/** Uma seção de texto corrido ("sobre"). Devolve undefined se for confidencial ou não existir. */
+export async function getSecao(lang: Lang, nome: 'sobre') {
   const secao = await getEntry('secoes', `${lang}/${nome}`);
   return secao && secao.data.confidencial !== true ? secao : undefined;
 }

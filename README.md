@@ -1,6 +1,6 @@
 # leonardotostes.com.br
 
-Portfólio profissional de Leonardo Tostes: trajetória de 2009 até hoje, projetos e liderança em tecnologia.
+Portfólio profissional de Leonardo Tostes: trajetória de 2009 até hoje, projetos e competências em engenharia de software.
 O site é publicado em português, inglês e espanhol.
 
 **Stack:** [Astro](https://astro.build) · TypeScript · Tailwind CSS · GSAP/ScrollTrigger · Three.js (só no hero) · Vercel
@@ -36,7 +36,7 @@ Cada coleção tem uma pasta por idioma, com arquivos de mesmo nome:
 src/content/
 ├── trajetoria/{pt,en,es}/*.md    etapas da linha do tempo
 ├── projetos/{pt,en,es}/*.md      projetos: o que eram e qual foi a minha atuação
-├── secoes/{pt,en,es}/*.md        textos de "Sobre" e "Liderança"
+├── secoes/{pt,en,es}/*.md        texto do "Sobre"
 └── competencias/{pt,en,es}.json  stack e competências
 ```
 
