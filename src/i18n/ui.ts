@@ -65,6 +65,8 @@ export const ui = {
     'contato.whatsapp.abrir': 'Abrir no WhatsApp',
     'rodape.direitos': 'Todos os direitos reservados.',
     'pular': 'Pular para o conteúdo',
+    'menu.abrir': 'Abrir menu',
+    'menu.fechar': 'Fechar menu',
   },
   en: {
     'meta.descricao': 'Professional portfolio of Leonardo Tostes: career, projects and software engineering skills.',
@@ -113,6 +115,8 @@ export const ui = {
     'contato.whatsapp.abrir': 'Open in WhatsApp',
     'rodape.direitos': 'All rights reserved.',
     'pular': 'Skip to content',
+    'menu.abrir': 'Open menu',
+    'menu.fechar': 'Close menu',
   },
   es: {
     'meta.descricao': 'Portafolio profesional de Leonardo Tostes: trayectoria, proyectos y competencias en ingeniería de software.',
@@ -161,6 +165,8 @@ export const ui = {
     'contato.whatsapp.abrir': 'Abrir en WhatsApp',
     'rodape.direitos': 'Todos los derechos reservados.',
     'pular': 'Saltar al contenido',
+    'menu.abrir': 'Abrir menú',
+    'menu.fechar': 'Cerrar menú',
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
