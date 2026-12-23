@@ -6,7 +6,7 @@
  * letras miúdas, escorre para dentro delas. O caminho é calculado só a partir da rolagem, então rolar
  * para cima desfaz tudo.
  */
-import { desenharTexto, medir } from './pedra';
+import { desenharTexto, faixaDoTexto, medir } from './pedra';
 
 const TEXTO = '#e8e9eb';
 const VERDE = '#5eead4';
@@ -48,12 +48,13 @@ interface Letra {
   fase: number;
 }
 
-/** Pontos onde há texto desenhado num canvas, de `passo` em `passo` pixels, da esquerda para a direita. */
-function pontos(c: HTMLCanvasElement, passo: number) {
-  const { width: W, height: H } = c;
-  const dados = c.getContext('2d')!.getImageData(0, 0, W, H).data;
+/** Pontos onde há texto numa faixa do canvas, de `passo` em `passo` pixels, da esquerda para a direita. */
+function pontos(c: HTMLCanvasElement, passo: number, faixa: { y: number; h: number }) {
+  const W = c.width;
+  const dados = c.getContext('2d')!.getImageData(0, faixa.y, W, faixa.h).data;
   const lista: [number, number][] = [];
-  for (let y = 0; y < H; y += passo) for (let x = 0; x < W; x += passo) if (dados[(y * W + x) * 4 + 3] > 110) lista.push([x, y]);
+  for (let y = 0; y < faixa.h; y += passo)
+    for (let x = 0; x < W; x += passo) if (dados[(y * W + x) * 4 + 3] > 110) lista.push([x, faixa.y + y]);
   return lista.sort((a, b) => a[0] - b[0]);
 }
 
@@ -142,7 +143,8 @@ export function criarRecompilar(palco: HTMLElement, nome: HTMLElement, alvos: HT
       molde.width = canvas.width;
       molde.height = canvas.height;
       desenharTexto(molde.getContext('2d', { willReadFrequently: true })!, nome, origem, dpr);
-      const de = pontos(molde, Math.max(3, Math.round((medir(nome).tamanho / 40) * dpr)));
+      const passo = Math.max(3, Math.round((medir(nome).tamanho / 40) * dpr));
+      const de = pontos(molde, passo, faixaDoTexto(nome, origem, dpr, passo, molde.height));
       const tamanho = alvos.length ? parseFloat(getComputedStyle(alvos[0]).fontSize) : 40;
       criarAtlas(Math.round(Math.max(2, Math.round((tamanho / 15) * dpr)) * 1.35));
       // O Sobre ainda está subindo: mede onde ele vai estar quando a rolagem terminar.

@@ -47,9 +47,10 @@ const t = useTranslations(Astro.props.lang as Lang);
 </style>
 
 <script>
+  import { aoChegarPerto } from '../../lib/perto';
   import { iniciarRetrato } from '../../lib/retrato';
 
   const el = document.querySelector<HTMLElement>('[data-retrato]');
   const texto = document.querySelector<HTMLElement>('[data-leitura]')?.textContent;
-  if (el && texto) iniciarRetrato(el, texto, el.dataset.nome!);
+  if (el && texto) aoChegarPerto(el, () => iniciarRetrato(el, texto, el.dataset.nome!));
 </script>

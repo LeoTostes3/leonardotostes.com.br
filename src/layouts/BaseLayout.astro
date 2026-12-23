@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import fonteDoNome from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import LanguageSuggestion from '../components/LanguageSuggestion.astro';
@@ -29,6 +30,7 @@ const pageDescription = description ?? t('meta.descricao');
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
     {!site.lancado && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="preload" as="font" type="font/woff2" href={fonteDoNome} crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     {

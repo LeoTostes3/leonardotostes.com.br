@@ -88,7 +88,7 @@ export interface Item {
 
 /** Chama `medir` quando a largura muda, e nunca com a esteira escondida (largura zero). */
 function aoMudarLargura(janela: HTMLElement, medir: () => void) {
-  let largura = 0;
+  let largura = janela.clientWidth;
   new ResizeObserver(() => {
     if (!janela.clientWidth || janela.clientWidth === largura) return;
     largura = janela.clientWidth;
@@ -131,7 +131,7 @@ export function iniciarFaixa(
     inicio = itens[0].centro - janela.clientWidth / 2;
   };
   montar();
-  document.fonts.ready.then(montar);
+  if (document.fonts.status !== 'loaded') document.fonts.ready.then(montar);
   aoMudarLargura(janela, montar);
 
   const dentro = (x: number) => (((x + inicio) % volta) + volta) % volta;

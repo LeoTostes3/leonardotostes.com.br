@@ -8,7 +8,7 @@
  * O CSS está no Hero.astro (`data-dobra`). Este módulo mede a rolagem, desenha as letras e devolve à
  * pedra o quanto ela deve se apagar.
  */
-import type { Rolagem } from './pedra';
+import { ENTRADA, SEM_ROLAGEM, type Rolagem } from './pedra';
 import { criarRecompilar } from './recompilar';
 
 const suave = (x: number) => x * x * (3 - 2 * x);
@@ -43,20 +43,28 @@ export function iniciarDobra(secao: HTMLElement) {
   const recompilar = criarRecompilar(palco, nome, alvos);
   let montado = false;
   addEventListener('resize', () => (montado = false));
+  // Preparar as letras pesa no celular: fica para depois da entrada do hero ou para a primeira rolagem.
+  let adiantar = false;
+  setTimeout(() => (adiantar = true), ENTRADA.formar + ENTRADA.varrer + 1000);
 
+  let ultimo = { s: -1, P: -1, rolagem: SEM_ROLAGEM };
   const ler = (): Rolagem => {
     const s = rolado();
     const P = percurso();
-    const p = limita(s / P);
+    // Com a página parada, o que está desenhado continua valendo.
+    if (montado && s === ultimo.s && P === ultimo.P) return ultimo.rolagem;
     if (!montado) {
+      if (s === 0 && !adiantar) return SEM_ROLAGEM;
       recompilar.montar(P, s);
       montado = true;
     }
+    const p = limita(s / P);
     papel.style.opacity = frase.style.opacity = String(1 - limita(p * 6));
     recompilar.quadro(p, s, P);
     // O texto de verdade aparece quando as letras terminam de montá-lo.
     secao.toggleAttribute('data-recompilado', p > 0.95);
-    return { apaga: suave(limita(p / 0.14)) };
+    ultimo = { s, P, rolagem: { apaga: suave(limita(p / 0.14)) } };
+    return ultimo.rolagem;
   };
 
   return { ler };

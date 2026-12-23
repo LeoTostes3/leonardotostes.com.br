@@ -36,14 +36,9 @@ const t = useTranslations(Astro.props.lang as Lang);
   </div>
 </section>
 <script is:inline>
-  // Antes de pintar a página: se o navegador tem WebGL 2, o nome em texto some e a pedra o desenha.
-  (() => {
-    const secao = document.querySelector('[data-hero]');
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    secao.dataset.pedra = 'ativa';
-  })();
+  // Antes de pintar a página: se o navegador conhece o WebGL 2, o nome em texto some e a pedra o desenha.
+  // Se a placa de vídeo recusar depois, src/lib/pedra.ts devolve o nome em texto.
+  if (window.WebGL2RenderingContext) document.querySelector('[data-hero]').dataset.pedra = 'ativa';
 </script>
 
 <style>
