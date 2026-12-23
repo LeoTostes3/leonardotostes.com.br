@@ -1,36 +1,364 @@
 ---
 /**
- * Contato (decisão 10 da ata): e-mail, LinkedIn e WhatsApp só como botão, sem o número escrito.
- * Os dados ficam em src/config/site.ts. Um campo vazio esconde o botão correspondente.
+ * Contato: os canais à esquerda e o formulário do canal escolhido à direita, com o e-mail já aberto.
+ * O e-mail sai pelo Web3Forms, o WhatsApp abre com a mensagem pronta e o LinkedIn vai direto ao perfil.
+ * Os dados ficam em src/config/site.ts. Um campo vazio esconde o canal correspondente.
  */
-import Section from '../Section.astro';
 import { site } from '../../config/site';
 import type { Lang } from '../../i18n/ui';
 import { useTranslations } from '../../i18n/utils';
 
 const t = useTranslations(Astro.props.lang as Lang);
-const { email, linkedin, whatsapp }: { email: string; linkedin: string; whatsapp: string } = site.contato;
+const { formulario, linkedin, whatsapp }: { formulario: string; linkedin: string; whatsapp: string } = site.contato;
 
-const botoes: { href: string; label: string; externo?: boolean }[] = [];
-if (email) botoes.push({ href: `mailto:${email}`, label: t('contato.email') });
-if (linkedin) botoes.push({ href: linkedin, label: t('contato.linkedin'), externo: true });
-if (whatsapp) botoes.push({ href: `https://wa.me/${whatsapp}`, label: t('contato.whatsapp'), externo: true });
+const temEmail = Boolean(formulario) || import.meta.env.DEV;
 ---
 
-<Section id="contato" titulo={t('contato.titulo')}>
-  <ul class="flex flex-wrap gap-4">
-    {
-      botoes.map((botao) => (
-        <li>
-          <a
-            href={botao.href}
-            {...(botao.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            class="inline-block rounded-full border border-borda px-6 py-3 transition-colors hover:border-destaque hover:text-destaque"
-          >
-            {botao.label}
-          </a>
-        </li>
-      ))
+<section id="contato" aria-labelledby="contato-titulo" class="scroll-mt-16 border-t border-borda">
+  <div class="mx-auto max-w-6xl px-6 py-20 md:py-28">
+    <h2
+      id="contato-titulo"
+      class="font-mono text-[0.7rem] tracking-[0.18em] text-destaque uppercase sm:text-xs sm:tracking-[0.32em]"
+    >
+      {t('nav.contato')}
+    </h2>
+    <p class="mt-3 font-serif text-[1.875rem] leading-[1.1] text-balance md:text-5xl">{t('contato.titulo')}</p>
+    <div class="colunas">
+      <ul class="canais">
+        {
+          temEmail && (
+            <li>
+              <button type="button" data-canal="contato-email" aria-pressed="true">
+                {t('contato.email')}
+              </button>
+            </li>
+          )
+        }
+        {
+          linkedin && (
+            <li>
+              <a href={linkedin} target="_blank" rel="noopener noreferrer">
+                LinkedIn
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <path d="M2 10 10 2M3.5 2H10v6.5" />
+                </svg>
+                <span class="sr-only">({t('contato.outraAba')})</span>
+              </a>
+            </li>
+          )
+        }
+        {
+          whatsapp && (
+            <li>
+              <button type="button" data-canal="contato-whatsapp" aria-pressed={temEmail ? 'false' : 'true'}>
+                WhatsApp
+              </button>
+            </li>
+          )
+        }
+      </ul>
+      <div class="painel">
+        {
+          temEmail && (
+            <form
+              id="contato-email"
+              action="https://api.web3forms.com/submit"
+              method="post"
+              data-enviando={t('contato.enviando')}
+              data-enviado={t('contato.enviado')}
+              data-falha={t('contato.falha')}
+            >
+              <input type="hidden" name="access_key" value={formulario} />
+              <input type="hidden" name="from_name" value="leonardotostes.com.br" />
+              {/* Isca para robôs: quem preenche é descartado pelo Web3Forms. */}
+              <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div class="dupla">
+                <div>
+                  <label for="contato-nome">{t('contato.nome')}</label>
+                  <input
+                    id="contato-nome"
+                    name="name"
+                    autocomplete="name"
+                    maxlength="80"
+                    required
+                    aria-describedby="contato-nome-erro"
+                    data-erro={t('contato.erro.nome')}
+                  />
+                  <p class="erro" id="contato-nome-erro" />
+                </div>
+                <div>
+                  <label for="contato-endereco">{t('contato.endereco')}</label>
+                  <input
+                    id="contato-endereco"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    maxlength="120"
+                    required
+                    aria-describedby="contato-endereco-erro"
+                    data-erro={t('contato.erro.endereco')}
+                  />
+                  <p class="erro" id="contato-endereco-erro" />
+                </div>
+              </div>
+              <div>
+                <label for="contato-mensagem">{t('contato.mensagem')}</label>
+                <textarea
+                  id="contato-mensagem"
+                  name="message"
+                  maxlength="3000"
+                  required
+                  aria-describedby="contato-mensagem-erro"
+                  data-erro={t('contato.erro.mensagem')}
+                />
+                <p class="erro" id="contato-mensagem-erro" />
+              </div>
+              <button class="enviar">{t('contato.enviar')}</button>
+              <p class="aviso" role="status" />
+            </form>
+          )
+        }
+        {
+          whatsapp && (
+            <form id="contato-whatsapp" action={`https://wa.me/${whatsapp}`} target="_blank" hidden={temEmail}>
+              <div>
+                <label for="contato-zap">{t('contato.whatsapp.mensagem')}</label>
+                <textarea
+                  id="contato-zap"
+                  name="text"
+                  maxlength="1500"
+                  required
+                  aria-describedby="contato-zap-erro"
+                  data-erro={t('contato.erro.mensagem')}
+                  set:text={t('contato.whatsapp.padrao')}
+                />
+                <p class="erro" id="contato-zap-erro" />
+              </div>
+              <button class="enviar">{t('contato.whatsapp.abrir')}</button>
+            </form>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  type Campo = HTMLInputElement | HTMLTextAreaElement;
+
+  const secao = document.getElementById('contato')!;
+  const canais = secao.querySelectorAll<HTMLButtonElement>('[data-canal]');
+  const formularios = secao.querySelectorAll('form');
+
+  canais.forEach((canal) =>
+    canal.addEventListener('click', () => {
+      canais.forEach((c) => c.setAttribute('aria-pressed', String(c === canal)));
+      formularios.forEach((f) => (f.hidden = f.id !== canal.dataset.canal));
+    }),
+  );
+
+  const conferir = (campo: Campo) => {
+    const ok = campo.value.trim() !== '' && campo.validity.valid;
+    campo.setAttribute('aria-invalid', String(!ok));
+    document.getElementById(`${campo.id}-erro`)!.textContent = ok ? '' : campo.dataset.erro!;
+    return ok;
+  };
+
+  const enviarEmail = async (form: HTMLFormElement) => {
+    const botao = form.querySelector<HTMLButtonElement>('.enviar')!;
+    const aviso = form.querySelector<HTMLElement>('.aviso')!;
+    if (botao.getAttribute('aria-disabled') === 'true') return;
+
+    const dados = Object.fromEntries(new FormData(form));
+    botao.setAttribute('aria-disabled', 'true');
+    aviso.textContent = form.dataset.enviando!;
+    try {
+      const resposta = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ ...dados, subject: `Contato pelo site: ${dados.name}` }),
+      });
+      if (!resposta.ok) throw new Error(String(resposta.status));
+      form.reset();
+      aviso.textContent = form.dataset.enviado!;
+    } catch {
+      // O texto digitado continua no formulário, para a pessoa poder tentar de novo.
+      aviso.textContent = form.dataset.falha!;
+    } finally {
+      botao.removeAttribute('aria-disabled');
     }
-  </ul>
-</Section>
+  };
+
+  formularios.forEach((form) => {
+    // Os avisos do navegador só valem sem JavaScript: aqui os erros aparecem embaixo de cada campo.
+    form.noValidate = true;
+    const campos = [...form.querySelectorAll<Campo>('[data-erro]')];
+    campos.forEach((campo) =>
+      campo.addEventListener('input', () => {
+        if (campo.getAttribute('aria-invalid') === 'true') conferir(campo);
+      }),
+    );
+    form.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const errados = campos.filter((campo) => !conferir(campo));
+      if (errados.length) errados[0].focus();
+      else if (form.id === 'contato-email') enviarEmail(form);
+      else window.open(`${form.action}?text=${encodeURIComponent(campos[0].value.trim())}`, '_blank', 'noopener');
+    });
+  });
+</script>
+
+<style>
+  .colunas {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: 3rem;
+  }
+
+  .canais {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .canais :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding-block: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    line-height: 1.1;
+    color: #7d8591;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .canais :is(a, button):hover {
+    color: var(--color-texto);
+  }
+
+  .canais [aria-pressed='true'] {
+    color: var(--color-destaque);
+  }
+
+  .canais svg {
+    width: 0.42em;
+    height: 0.42em;
+  }
+
+  form {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  form[hidden] {
+    display: none;
+  }
+
+  .dupla {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.9375rem;
+    color: #a9afb9;
+  }
+
+  [data-erro] {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0 0.7rem;
+    border-bottom: 1px solid #6b7380;
+    border-radius: 0;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    transition: border-color 0.2s;
+  }
+
+  textarea {
+    min-height: 7.5rem;
+    resize: vertical;
+  }
+
+  [data-erro]:focus {
+    border-color: var(--color-destaque);
+    outline: 0;
+    box-shadow: 0 1px 0 var(--color-destaque);
+  }
+
+  [aria-invalid='true'] {
+    border-color: #f3a6a0;
+  }
+
+  .erro {
+    margin-top: 0.4rem;
+    font-size: 0.9375rem;
+    color: #f3a6a0;
+  }
+
+  .erro:empty {
+    display: none;
+  }
+
+  .enviar {
+    justify-self: start;
+    padding: 0.75rem 1.75rem;
+    border-radius: 999px;
+    background: var(--color-destaque);
+    font-weight: 500;
+    color: var(--color-fundo);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .enviar:hover {
+    background: #99f6e4;
+  }
+
+  .enviar[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .aviso {
+    min-height: 1.5em;
+    color: #b4bac4;
+  }
+
+  @media (min-width: 768px) {
+    .colunas {
+      grid-template-columns: 1fr 1.35fr;
+      gap: 5rem;
+      margin-top: 4rem;
+    }
+
+    .canais {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.75rem;
+    }
+
+    .canais :is(a, button) {
+      font-size: 3.25rem;
+    }
+
+    /* Mesma altura nos dois formulários, para a página não pular ao trocar de canal. */
+    .painel {
+      min-height: 27rem;
+    }
+
+    .dupla {
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none;
+    }
+  }
+</style>
